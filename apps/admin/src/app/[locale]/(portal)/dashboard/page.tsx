@@ -17,6 +17,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
         <p>{t("common.persisted")}</p>
         <p className="rz-muted">{t("common.devSeedNote")}</p>
         <p style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+          <Link className="rz-button rz-button-accent" href={`/${locale}/reports`}>
+            {t("admin.navReports")}
+          </Link>
           <Link className="rz-button rz-button-accent" href={`/${locale}/properties`}>
             {t("admin.navProperties")}
           </Link>
@@ -24,6 +27,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
             {t("admin.navCrm")}
           </Link>
         </p>
+        <p className="rz-muted">{t("admin.reportsStubs")}</p>
       </section>
     </>
   );
