@@ -1,5 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { EmptyState, PageHeader } from "@rizdom/ui";
+import { PageHeader } from "@rizdom/ui";
+import { TenantMaintenanceConsole } from "@/components/maintenance-console";
 
 export default async function MaintenancePage({
   params,
@@ -12,7 +13,25 @@ export default async function MaintenancePage({
   return (
     <>
       <PageHeader title={t("tenant.maintenanceTitle")} lead={t("tenant.maintenanceLead")} />
-      <EmptyState title={t("common.emptyTitle")} body={t("tenant.maintenancePhaseNote")} />
+      <TenantMaintenanceConsole
+        labels={{
+          refresh: t("common.refresh"),
+          persisted: t("common.persisted"),
+          dbUnavailable: t("common.dbUnavailable"),
+          reportTitle: t("tenant.maintenanceReportTitle"),
+          selectTenancy: t("tenant.maintenanceSelectTenancy"),
+          title: t("tenant.maintenanceTicketTitle"),
+          description: t("tenant.maintenanceDescription"),
+          category: t("tenant.maintenanceCategory"),
+          priority: t("tenant.maintenancePriority"),
+          submit: t("tenant.maintenanceSubmit"),
+          confirm: t("tenant.maintenanceConfirm"),
+          reject: t("tenant.maintenanceReject"),
+          noTickets: t("tenant.maintenanceNoTickets"),
+          status: t("tenant.tenancyStatus"),
+          confirmNote: t("tenant.maintenanceConfirmNote"),
+        }}
+      />
     </>
   );
 }

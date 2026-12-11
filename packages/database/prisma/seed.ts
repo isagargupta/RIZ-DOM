@@ -12,6 +12,7 @@ const prisma = new PrismaClient();
 const IDS = {
   landlord: "00000000-0000-4000-8000-000000000008",
   tenant: "00000000-0000-4000-8000-000000000009",
+  contractor: "00000000-0000-4000-8000-000000000010",
   propertyManager: "00000000-0000-4000-8000-000000000004",
   admin: "00000000-0000-4000-8000-000000000002",
 } as const;
@@ -24,6 +25,8 @@ async function ensureUser(input: {
   staffCode?: string;
   landlordLegalName?: string;
   asTenant?: boolean;
+  contractorCompany?: string;
+  contractorTrade?: string;
 }) {
   const byEmail = await prisma.user.findUnique({
     where: { email: input.email },
@@ -90,9 +93,25 @@ async function ensureUser(input: {
     });
   }
 
+  if (input.contractorCompany) {
+    await prisma.contractorProfile.upsert({
+      where: { userId: user.id },
+      update: {
+        companyName: input.contractorCompany,
+        trade: input.contractorTrade ?? null,
+        deletedAt: null,
+      },
+      create: {
+        userId: user.id,
+        companyName: input.contractorCompany,
+        trade: input.contractorTrade ?? null,
+      },
+    });
+  }
+
   return prisma.user.findUniqueOrThrow({
     where: { id: user.id },
-    include: { landlordProfile: true, tenantProfile: true },
+    include: { landlordProfile: true, tenantProfile: true, contractorProfile: true },
   });
 }
 
@@ -133,6 +152,15 @@ async function main(): Promise<void> {
     displayName: "[DEV SEED] Tenant",
     role: Role.TENANT,
     asTenant: true,
+  });
+
+  const contractor = await ensureUser({
+    id: IDS.contractor,
+    email: "dev.contractor@rizdom.local",
+    displayName: "[DEV SEED] Contractor",
+    role: Role.CONTRACTOR,
+    contractorCompany: "[DEV SEED] Hydraulik Warszawa",
+    contractorTrade: "PLUMBING",
   });
 
   let property = await prisma.property.findFirst({
@@ -350,13 +378,113 @@ async function main(): Promise<void> {
     }
   }
 
+  let ticketId: string | undefined;
+  if (tenancy && contractor.contractorProfile) {
+    let ticket = await prisma.maintenanceTicket.findFirst({
+      where: {
+        propertyId: property.id,
+        title: "[DEV SEED] Cieknąca rura pod zlewem",
+      },
+    });
+    if (!ticket) {
+      ticket = await prisma.maintenanceTicket.create({
+        data: {
+          propertyId: property.id,
+          tenancyId: tenancy.id,
+          reportedByUserId: IDS.tenant,
+          title: "[DEV SEED] Cieknąca rura pod zlewem",
+          description:
+            "[DEV SEED] Woda zbiera się pod zlewem kuchennym. Zgłoszenie testowe — nie jest to produkcyjna awaria.",
+          category: "PLUMBING",
+          priority: "HIGH",
+          status: "ASSIGNED",
+          timeline: {
+            create: [
+              {
+                actorUserId: IDS.tenant,
+                kind: "created",
+                message: "Ticket opened (PLUMBING, HIGH).",
+              },
+              {
+                actorUserId: IDS.admin,
+                kind: "triaged",
+                message: "Triaged as PLUMBING / HIGH.",
+              },
+              {
+                actorUserId: IDS.admin,
+                kind: "assigned",
+                message: "Assigned to [DEV SEED] Hydraulik Warszawa.",
+              },
+            ],
+          },
+          jobs: {
+            create: {
+              contractorProfileId: contractor.contractorProfile.id,
+              scheduledAt: new Date("2026-12-12T09:00:00.000Z"),
+              quotationStatus: "REQUESTED",
+              notes: "[DEV SEED] Prefer morning visit",
+            },
+          },
+        },
+      });
+    }
+    ticketId = ticket.id;
+
+    const emergency = await prisma.maintenanceTicket.findFirst({
+      where: {
+        propertyId: property.id,
+        title: "[DEV SEED] Brak prądu w salonie",
+      },
+    });
+    if (!emergency) {
+      await prisma.maintenanceTicket.create({
+        data: {
+          propertyId: property.id,
+          tenancyId: tenancy.id,
+          reportedByUserId: IDS.tenant,
+          title: "[DEV SEED] Brak prądu w salonie",
+          description:
+            "[DEV SEED] Awaryjne zgłoszenie elektryczne do testów eskalacji. Nie oznacza realnej przerwy w dostawie.",
+          category: "ELECTRICAL",
+          priority: "EMERGENCY",
+          status: "OPEN",
+          escalatedAt: new Date("2026-12-11T18:00:00.000Z"),
+          timeline: {
+            create: [
+              {
+                actorUserId: IDS.tenant,
+                kind: "created",
+                message: "Ticket opened (ELECTRICAL, EMERGENCY).",
+              },
+              {
+                actorUserId: IDS.tenant,
+                kind: "escalation",
+                message: "Escalation (EMERGENCY): Emergency priority on ticket create",
+              },
+            ],
+          },
+          escalations: {
+            create: {
+              kind: "EMERGENCY",
+              reason: "Emergency priority on ticket create",
+              createdByUserId: IDS.tenant,
+              queueJobId: null,
+            },
+          },
+        },
+      });
+    }
+  }
+
   console.log(
     "[DEV SEED] Development fixtures are loaded, including published listing",
     listing.slug,
     "tenant tenancy",
     tenancy?.id ?? "none",
-    "and rent invoice",
+    "rent invoice",
     rentInvoiceId ?? "none",
+    "and maintenance ticket",
+    ticketId ?? "none",
     ". These records are not production data.",
   );
 }

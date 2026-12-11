@@ -1,5 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { EmptyState, PageHeader } from "@rizdom/ui";
+import { PageHeader } from "@rizdom/ui";
+import { ContractorJobsConsole } from "@/components/jobs-console";
 
 export default async function DashboardPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -7,13 +8,22 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
   const t = await getTranslations();
   return (
     <>
-      <PageHeader
-        eyebrow={t("common.phaseBadge")}
-        title={t("contractor.overviewTitle")}
-        lead={t("contractor.overviewLead")}
+      <PageHeader title={t("contractor.overviewTitle")} lead={t("contractor.overviewLead")} />
+      <ContractorJobsConsole
+        labels={{
+          refresh: t("common.refresh"),
+          persisted: t("common.persisted"),
+          dbUnavailable: t("common.dbUnavailable"),
+          noJobs: t("contractor.jobsEmpty"),
+          start: t("contractor.jobStart"),
+          schedule: t("contractor.jobSchedule"),
+          quote: t("contractor.jobQuote"),
+          amountMinor: t("contractor.jobAmountMinor"),
+          done: t("contractor.jobDone"),
+          isolationNote: t("contractor.jobsIsolationNote"),
+          status: t("contractor.jobStatus"),
+        }}
       />
-      <p className="rz-lead">{t("common.notPersisted")}</p>
-      <EmptyState title={t("common.emptyTitle")} body={t("common.emptyBody")} />
     </>
   );
 }

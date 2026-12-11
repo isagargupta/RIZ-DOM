@@ -87,6 +87,30 @@ enum MaintenancePriority {
   EMERGENCY
 }
 
+enum MaintenanceCategory {
+  PLUMBING
+  ELECTRICAL
+  HVAC
+  APPLIANCES
+  GENERAL
+  STRUCTURAL
+  OTHER
+}
+
+enum QuotationStatus {
+  NONE
+  REQUESTED
+  SUBMITTED
+  ACCEPTED
+  REJECTED
+}
+
+enum EscalationKind {
+  EMERGENCY
+  OVERDUE
+  MANUAL
+}
+
 enum LedgerAccountKind {
   RENT_COLLECTION
   COMPANY_REVENUE
@@ -203,6 +227,9 @@ model User {
   announcementsAuthored Announcement[]                 @relation("AnnouncementAuthor")
   portalMessages        PortalMessage[]                @relation("PortalMessageAuthor")
   paymentIntentsConfirmed PaymentIntent[]              @relation("PaymentConfirmedBy")
+  maintenanceReported   MaintenanceTicket[]            @relation("MaintenanceReporter")
+  maintenanceTimeline   MaintenanceTimelineEvent[]     @relation("MaintenanceTimelineActor")
+  maintenanceEscalations MaintenanceEscalation[]       @relation("MaintenanceEscalationActor")
 
   @@index([status])
   @@index([deletedAt])
@@ -414,38 +441,87 @@ model TenancyTenant {
 }
 
 model MaintenanceTicket {
-  id          String              @id @default(uuid()) @db.Uuid
-  propertyId  String              @db.Uuid
-  tenancyId   String?             @db.Uuid
-  title       String
-  description String
-  status      MaintenanceStatus   @default(OPEN)
-  priority    MaintenancePriority @default(NORMAL)
-  createdAt   DateTime            @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime            @updatedAt @db.Timestamptz(3)
-  deletedAt   DateTime?           @db.Timestamptz(3)
+  id                String               @id @default(uuid()) @db.Uuid
+  propertyId        String               @db.Uuid
+  tenancyId         String?              @db.Uuid
+  reportedByUserId  String?              @db.Uuid
+  title             String
+  description       String
+  category          MaintenanceCategory  @default(GENERAL)
+  status            MaintenanceStatus    @default(OPEN)
+  priority          MaintenancePriority  @default(NORMAL)
+  escalatedAt       DateTime?            @db.Timestamptz(3)
+  tenantConfirmedAt DateTime?            @db.Timestamptz(3)
+  createdAt         DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime             @updatedAt @db.Timestamptz(3)
+  deletedAt         DateTime?            @db.Timestamptz(3)
 
-  property Property         @relation(fields: [propertyId], references: [id])
-  tenancy  Tenancy?         @relation(fields: [tenancyId], references: [id])
-  jobs     MaintenanceJob[]
+  property    Property                   @relation(fields: [propertyId], references: [id])
+  tenancy     Tenancy?                   @relation(fields: [tenancyId], references: [id])
+  reportedBy  User?                      @relation("MaintenanceReporter", fields: [reportedByUserId], references: [id])
+  jobs        MaintenanceJob[]
+  timeline    MaintenanceTimelineEvent[]
+  escalations MaintenanceEscalation[]
 
   @@index([propertyId, status])
   @@index([priority])
+  @@index([category])
+  @@index([reportedByUserId])
 }
 
 model MaintenanceJob {
-  id                   String    @id @default(uuid()) @db.Uuid
-  ticketId             String    @db.Uuid
-  contractorProfileId  String    @db.Uuid
-  scheduledAt          DateTime? @db.Timestamptz(3)
-  completedAt          DateTime? @db.Timestamptz(3)
-  createdAt            DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt            DateTime  @updatedAt @db.Timestamptz(3)
+  id                   String          @id @default(uuid()) @db.Uuid
+  ticketId             String          @db.Uuid
+  contractorProfileId  String          @db.Uuid
+  scheduledAt          DateTime?       @db.Timestamptz(3)
+  completedAt          DateTime?       @db.Timestamptz(3)
+  notes                String?
+  quotationAmountMinor Int?
+  quotationCurrency    CurrencyCode    @default(PLN)
+  quotationStatus      QuotationStatus @default(NONE)
+  quotationNotes       String?
+  createdAt            DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime        @updatedAt @db.Timestamptz(3)
 
   ticket     MaintenanceTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
   contractor ContractorProfile @relation(fields: [contractorProfileId], references: [id])
 
   @@index([contractorProfileId])
+  @@index([ticketId])
+  @@index([scheduledAt])
+}
+
+/// Append-only ticket timeline. Status changes and notes are recorded here.
+model MaintenanceTimelineEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  ticketId    String   @db.Uuid
+  actorUserId String?  @db.Uuid
+  kind        String
+  message     String
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  ticket MaintenanceTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  actor  User?             @relation("MaintenanceTimelineActor", fields: [actorUserId], references: [id])
+
+  @@index([ticketId, createdAt])
+}
+
+/// Emergency / overdue escalations. Worker acknowledges the queue job; it does not invent resolution.
+model MaintenanceEscalation {
+  id              String         @id @default(uuid()) @db.Uuid
+  ticketId        String         @db.Uuid
+  kind            EscalationKind @default(EMERGENCY)
+  reason          String
+  createdByUserId String?        @db.Uuid
+  queueJobId      String?
+  acknowledgedAt  DateTime?      @db.Timestamptz(3)
+  createdAt       DateTime       @default(now()) @db.Timestamptz(3)
+
+  ticket    MaintenanceTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  createdBy User?             @relation("MaintenanceEscalationActor", fields: [createdByUserId], references: [id])
+
+  @@index([ticketId])
+  @@index([kind, createdAt])
 }
 
 model LedgerAccount {

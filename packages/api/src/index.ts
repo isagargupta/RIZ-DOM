@@ -96,6 +96,7 @@ export * from "./crm/service";
 export * from "./portals/service";
 export * from "./finance/service";
 export * from "./finance/providers";
+export * from "./maintenance/service";
 
 export function jsonError(error: unknown): Response {
   const mapped = toErrorResponse(error);
