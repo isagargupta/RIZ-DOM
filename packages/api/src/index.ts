@@ -10,7 +10,7 @@ import {
 } from "@rizdom/auth";
 import { createLogger } from "@rizdom/logger";
 import type { AppSurface, Role } from "@rizdom/types";
-import { devSessionRequestSchema, enquirySchema } from "@rizdom/validation";
+import { devSessionRequestSchema } from "@rizdom/validation";
 import { ForbiddenError, UnauthorizedError, ValidationError, toErrorResponse } from "./errors";
 
 export {
@@ -89,17 +89,10 @@ export async function issueDevSession(input: unknown, surface: AppSurface): Prom
   };
 }
 
-export function parseEnquiry(input: unknown) {
-  const parsed = enquirySchema.safeParse(input);
-  if (!parsed.success) {
-    throw new ValidationError("The enquiry is incomplete.");
-  }
-  return parsed.data;
-}
-
 export { SESSION_COOKIE };
 
 export * from "./properties/service";
+export * from "./crm/service";
 
 export function jsonError(error: unknown): Response {
   const mapped = toErrorResponse(error);

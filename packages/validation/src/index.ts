@@ -29,15 +29,7 @@ export const devSessionRequestSchema = z.object({
   locale: localeSchema.optional(),
 });
 
-export const enquirySchema = z.object({
-  name: z.string().trim().min(2).max(120),
-  email: emailSchema,
-  message: z.string().trim().min(10).max(2000),
-  city: z.string().trim().min(1).max(120).optional(),
-});
-
 export type DevSessionRequest = z.infer<typeof devSessionRequestSchema>;
-export type EnquiryInput = z.infer<typeof enquirySchema>;
 export type MoneyInput = z.infer<typeof moneySchema>;
 
 export {
@@ -57,3 +49,20 @@ export {
   type RegisterDocumentInput,
   type RegisterPropertyInput,
 } from "./property";
+
+export {
+  createListingSchema,
+  enquirySchema,
+  leadStatusSchema,
+  listingSearchSchema,
+  publishListingSchema,
+  scheduleViewingSchema,
+  updateLeadStatusSchema,
+  updateViewingStatusSchema,
+  viewingStatusSchema,
+  type CreateListingInput,
+  type EnquiryInput,
+  type ListingSearchInput,
+  type ScheduleViewingInput,
+  type UpdateLeadStatusInput,
+} from "./crm";

@@ -118,6 +118,14 @@ enum LeadStatus {
   CONVERTED
 }
 
+enum ViewingStatus {
+  REQUESTED
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
 model User {
   id             String     @id @default(uuid()) @db.Uuid
   email          String     @unique
@@ -422,36 +430,70 @@ model Document {
 }
 
 model Listing {
-  id          String    @id @default(uuid()) @db.Uuid
-  propertyId  String    @db.Uuid
-  slug        String    @unique
-  publishedAt DateTime? @db.Timestamptz(3)
+  id              String       @id @default(uuid()) @db.Uuid
+  propertyId      String       @db.Uuid
+  slug            String       @unique
+  headline        String
+  summary         String
   rentAmountMinor Int
-  currency    CurrencyCode @default(PLN)
-  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
-  deletedAt   DateTime? @db.Timestamptz(3)
+  currency        CurrencyCode @default(PLN)
+  bedrooms        Int?
+  publishedAt     DateTime?    @db.Timestamptz(3)
+  createdAt       DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @db.Timestamptz(3)
+  deletedAt       DateTime?    @db.Timestamptz(3)
 
-  property Property @relation(fields: [propertyId], references: [id])
+  property Property             @relation(fields: [propertyId], references: [id])
   leads    Lead[]
+  viewings ViewingAppointment[]
 
   @@index([propertyId])
+  @@index([publishedAt])
 }
 
 model Lead {
-  id        String     @id @default(uuid()) @db.Uuid
-  listingId String?    @db.Uuid
-  name      String
-  email     String
-  status    LeadStatus @default(NEW)
-  createdAt DateTime   @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
-  deletedAt DateTime?  @db.Timestamptz(3)
+  id            String     @id @default(uuid()) @db.Uuid
+  listingId     String?    @db.Uuid
+  name          String
+  email         String
+  phone         String?
+  message       String
+  preferredCity String?
+  source        String     @default("PUBLIC_ENQUIRY")
+  status        LeadStatus @default(NEW)
+  createdAt     DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime   @updatedAt @db.Timestamptz(3)
+  deletedAt     DateTime?  @db.Timestamptz(3)
 
-  listing Listing? @relation(fields: [listingId], references: [id])
+  listing  Listing?             @relation(fields: [listingId], references: [id])
+  viewings ViewingAppointment[]
 
   @@index([status])
   @@index([email])
+  @@index([listingId])
+}
+
+/// Viewing request/appointment. Separate from tenancy — a viewing is not a confirmed rental.
+model ViewingAppointment {
+  id          String        @id @default(uuid()) @db.Uuid
+  leadId      String        @db.Uuid
+  listingId   String?       @db.Uuid
+  propertyId  String?       @db.Uuid
+  status      ViewingStatus @default(REQUESTED)
+  preferredAt DateTime?     @db.Timestamptz(3)
+  scheduledAt DateTime?     @db.Timestamptz(3)
+  notes       String?
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @db.Timestamptz(3)
+  deletedAt   DateTime?     @db.Timestamptz(3)
+
+  lead     Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  listing  Listing? @relation(fields: [listingId], references: [id])
+
+  @@index([leadId])
+  @@index([listingId])
+  @@index([status])
+  @@index([scheduledAt])
 }
 
 model Notification {
