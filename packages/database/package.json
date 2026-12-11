@@ -19,7 +19,8 @@
   "dependencies": {
     "@prisma/client": "6.19.3",
     "@rizdom/config": "workspace:*",
-    "@rizdom/logger": "workspace:*"
+    "@rizdom/logger": "workspace:*",
+    "@rizdom/types": "workspace:*"
   },
   "devDependencies": {
     "prisma": "6.19.3",

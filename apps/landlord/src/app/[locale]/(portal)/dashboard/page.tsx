@@ -1,5 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { EmptyState, PageHeader } from "@rizdom/ui";
+import { PageHeader } from "@rizdom/ui";
+import Link from "next/link";
 
 export default async function DashboardPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -12,8 +13,12 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
         title={t("landlord.overviewTitle")}
         lead={t("landlord.overviewLead")}
       />
-      <p className="rz-lead">{t("common.notPersisted")}</p>
-      <EmptyState title={t("common.emptyTitle")} body={t("common.emptyBody")} />
+      <section className="rz-panel">
+        <p className="rz-muted">{t("common.devSeedNote")}</p>
+        <Link className="rz-button rz-button-accent" href={`/${locale}/portfolio`}>
+          {t("landlord.navPortfolio")}
+        </Link>
+      </section>
     </>
   );
 }

@@ -15,6 +15,7 @@
   "dependencies": {
     "@rizdom/auth": "workspace:*",
     "@rizdom/config": "workspace:*",
+    "@rizdom/database": "workspace:*",
     "@rizdom/logger": "workspace:*",
     "@rizdom/types": "workspace:*",
     "@rizdom/validation": "workspace:*"
