@@ -18,6 +18,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "properties.write",
     "properties.assign_management",
     "ownership.read",
+    "ownership.write",
     "tenancies.read",
     "tenancies.write",
     "landlords.read",
@@ -33,7 +34,9 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   PROPERTY_MANAGER: [
     "properties.read",
     "properties.write",
+    "properties.assign_management",
     "ownership.read",
+    "ownership.write",
     "tenancies.read",
     "tenancies.write",
     "landlords.read",

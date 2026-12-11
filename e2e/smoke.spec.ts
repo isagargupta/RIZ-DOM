@@ -22,7 +22,7 @@ test("landlord development session opens the shell and tenant role is refused", 
   await page.getByRole("button", { name: /Właściciel/ }).click();
   await expect(page).toHaveURL(/\/pl\/dashboard/);
   await expect(page.getByRole("heading", { name: "Przegląd portfela" })).toBeVisible();
-  await page.getByRole("link", { name: "Portfel" }).click();
+  await page.getByRole("navigation").getByRole("link", { name: "Portfel" }).click();
   await expect(page).toHaveURL(/\/pl\/portfolio/);
 
   await page.getByRole("button", { name: "Wyloguj się" }).click();
@@ -32,4 +32,18 @@ test("landlord development session opens the shell and tenant role is refused", 
     data: { role: "TENANT", locale: "pl" },
   });
   expect(denied.status()).toBe(403);
+});
+
+test("landlord portfolio loads owned development property when database is configured", async ({
+  page,
+}) => {
+  test.skip(!process.env.DATABASE_URL, "DATABASE_URL is required for portfolio persistence");
+  await page.goto("http://127.0.0.1:3001/pl/login");
+  await Promise.all([
+    page.waitForURL(/\/pl\/dashboard/),
+    page.getByRole("button", { name: /Właściciel/ }).click(),
+  ]);
+  await page.goto("http://127.0.0.1:3001/pl/portfolio");
+  await expect(page.getByRole("heading", { name: "Portfel" })).toBeVisible();
+  await expect(page.getByText("[DEV SEED] Mieszkanie testowe")).toBeVisible();
 });

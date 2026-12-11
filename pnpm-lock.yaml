@@ -350,6 +350,9 @@ importers:
       '@rizdom/config':
         specifier: workspace:*
         version: link:../config
+      '@rizdom/database':
+        specifier: workspace:*
+        version: link:../database
       '@rizdom/logger':
         specifier: workspace:*
         version: link:../logger
@@ -425,6 +428,9 @@ importers:
       '@rizdom/logger':
         specifier: workspace:*
         version: link:../logger
+      '@rizdom/types':
+        specifier: workspace:*
+        version: link:../types
     devDependencies:
       '@types/node':
         specifier: 22.20.8

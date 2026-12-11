@@ -39,3 +39,21 @@ export const enquirySchema = z.object({
 export type DevSessionRequest = z.infer<typeof devSessionRequestSchema>;
 export type EnquiryInput = z.infer<typeof enquirySchema>;
 export type MoneyInput = z.infer<typeof moneySchema>;
+
+export {
+  assignManagerSchema,
+  createOwnershipSchema,
+  documentKindSchema,
+  managementStatusSchema,
+  onboardLandlordSchema,
+  propertyAvailabilitySchema,
+  registerDocumentSchema,
+  registerPropertySchema,
+  updateManagementStatusSchema,
+  updatePropertyAvailabilitySchema,
+  type AssignManagerInput,
+  type CreateOwnershipInput,
+  type OnboardLandlordInput,
+  type RegisterDocumentInput,
+  type RegisterPropertyInput,
+} from "./property";

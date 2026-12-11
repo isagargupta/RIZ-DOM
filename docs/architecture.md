@@ -62,6 +62,10 @@ Until Supabase credentials and database role lookup are connected, production po
 
 The worker registers queues for notifications, statements, maintenance escalation, and rent reminders. Handlers acknowledge jobs without pretending a business workflow has completed. Jobs belong in the worker, not in frontend timers.
 
-## What Phase 1 does not do
+## Property management (Phase 2)
 
-Property management workflows, public listing CRM persistence, payment provider integration, and the maintenance product are later phases. Shell screens state that operational data is not stored yet.
+Admin staff can register properties, onboard landlords, create ownership records, assign managers, update availability, and register document metadata (storage key only). Landlords see owned properties in the portfolio view. APIs live in `@rizdom/api` and persist through Prisma. `withRlsContext` sets `app.current_user_id` for Postgres RLS policies aligned with ownership and management isolation.
+
+## What remains later
+
+Public listing CRM persistence, payment provider integration, and the complete maintenance product are later phases. Document rows store metadata and a storage key only; Phase 2 does not upload file bytes.

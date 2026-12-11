@@ -15,3 +15,5 @@ export function getPrisma(): PrismaClient {
 
 export { PrismaClient };
 export type { Prisma } from "@prisma/client";
+export { loadPropertyAccess } from "./access";
+export { setRlsUserId, withRlsContext } from "./rls";

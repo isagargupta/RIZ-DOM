@@ -3,11 +3,88 @@
  *
  * This script writes clearly marked development fixtures.
  * It refuses to run unless RIZDOM_ALLOW_DEV_SEED=true and NODE_ENV is not production.
- * It does not represent production data and must not be used as a payment or CRM source of truth.
+ * User ids match packages/auth development identities so portal sign-in can see related records.
  */
 import { PrismaClient, Role } from "@prisma/client";
 
 const prisma = new PrismaClient();
+
+const IDS = {
+  landlord: "00000000-0000-4000-8000-000000000008",
+  propertyManager: "00000000-0000-4000-8000-000000000004",
+  admin: "00000000-0000-4000-8000-000000000002",
+} as const;
+
+async function ensureUser(input: {
+  id: string;
+  email: string;
+  displayName: string;
+  role: Role;
+  staffCode?: string;
+  landlordLegalName?: string;
+}) {
+  const byEmail = await prisma.user.findUnique({
+    where: { email: input.email },
+    include: { landlordProfile: true },
+  });
+  if (byEmail && byEmail.id !== input.id) {
+    if (byEmail.landlordProfile) {
+      await prisma.propertyOwnership.deleteMany({
+        where: { landlordProfileId: byEmail.landlordProfile.id },
+      });
+    }
+    await prisma.propertyManagementAssignment.deleteMany({
+      where: { managerUserId: byEmail.id },
+    });
+    await prisma.document.deleteMany({ where: { uploadedById: byEmail.id } });
+    await prisma.auditLog.deleteMany({ where: { actorId: byEmail.id } });
+    await prisma.user.delete({ where: { id: byEmail.id } });
+  }
+
+  const user = await prisma.user.upsert({
+    where: { id: input.id },
+    update: {
+      email: input.email,
+      displayName: input.displayName,
+      status: "ACTIVE",
+      deletedAt: null,
+    },
+    create: {
+      id: input.id,
+      email: input.email,
+      displayName: input.displayName,
+      locale: "pl",
+      status: "ACTIVE",
+    },
+  });
+
+  await prisma.roleAssignment.upsert({
+    where: { userId_role: { userId: user.id, role: input.role } },
+    update: { revokedAt: null },
+    create: { userId: user.id, role: input.role },
+  });
+
+  if (input.staffCode) {
+    await prisma.staffProfile.upsert({
+      where: { userId: user.id },
+      update: { employeeCode: input.staffCode, deletedAt: null },
+      create: { userId: user.id, employeeCode: input.staffCode },
+    });
+  }
+
+  if (input.landlordLegalName) {
+    await prisma.landlordProfile.upsert({
+      where: { userId: user.id },
+      update: { legalName: input.landlordLegalName, deletedAt: null },
+      create: { userId: user.id, legalName: input.landlordLegalName },
+    });
+  }
+
+  return prisma.user.findUniqueOrThrow({
+    where: { id: user.id },
+    include: { landlordProfile: true },
+  });
+}
 
 async function main(): Promise<void> {
   if (process.env.NODE_ENV === "production" || process.env.RIZDOM_ALLOW_DEV_SEED !== "true") {
@@ -16,39 +93,36 @@ async function main(): Promise<void> {
     );
   }
 
-  const landlord = await prisma.user.upsert({
-    where: { email: "dev.landlord@rizdom.local" },
-    update: {},
-    create: {
-      email: "dev.landlord@rizdom.local",
-      displayName: "[DEV SEED] Landlord",
-      locale: "pl",
-      status: "ACTIVE",
-      roles: { create: [{ role: Role.LANDLORD }] },
-      landlordProfile: { create: { legalName: "[DEV SEED] Przykładowy właściciel" } },
-    },
-    include: { landlordProfile: true },
+  const landlord = await ensureUser({
+    id: IDS.landlord,
+    email: "dev.landlord@rizdom.local",
+    displayName: "[DEV SEED] Landlord",
+    role: Role.LANDLORD,
+    landlordLegalName: "[DEV SEED] Przykładowy właściciel",
   });
 
-  const manager = await prisma.user.upsert({
-    where: { email: "dev.pm@rizdom.local" },
-    update: {},
-    create: {
-      email: "dev.pm@rizdom.local",
-      displayName: "[DEV SEED] Property Manager",
-      locale: "pl",
-      status: "ACTIVE",
-      roles: { create: [{ role: Role.PROPERTY_MANAGER }] },
-      staffProfile: { create: { employeeCode: "DEV-PM-001" } },
-    },
+  const manager = await ensureUser({
+    id: IDS.propertyManager,
+    email: "dev.pm@rizdom.local",
+    displayName: "[DEV SEED] Property Manager",
+    role: Role.PROPERTY_MANAGER,
+    staffCode: "DEV-PM-001",
   });
 
-  const existing = await prisma.property.findFirst({
+  await ensureUser({
+    id: IDS.admin,
+    email: "dev.admin@rizdom.local",
+    displayName: "[DEV SEED] Admin",
+    role: Role.ADMIN,
+    staffCode: "DEV-ADMIN-001",
+  });
+
+  let property = await prisma.property.findFirst({
     where: { name: "[DEV SEED] Mieszkanie testowe" },
   });
 
-  if (!existing && landlord.landlordProfile) {
-    const property = await prisma.property.create({
+  if (!property) {
+    property = await prisma.property.create({
       data: {
         name: "[DEV SEED] Mieszkanie testowe",
         addressLine1: "ul. Przykładowa 1",
@@ -56,21 +130,36 @@ async function main(): Promise<void> {
         city: "Warszawa",
         country: "PL",
         timezone: "Europe/Warsaw",
-        availability: "DRAFT",
+        availability: "ONBOARDING",
         managementStatus: "ONBOARDING",
       },
     });
+  }
 
-    await prisma.propertyOwnership.create({
-      data: {
+  if (landlord.landlordProfile) {
+    const ownership = await prisma.propertyOwnership.findFirst({
+      where: {
         propertyId: property.id,
         landlordProfileId: landlord.landlordProfile.id,
-        shareBasisPoints: 10000,
-        isPrimary: true,
-        startsOn: new Date("2026-01-01"),
       },
     });
+    if (!ownership) {
+      await prisma.propertyOwnership.create({
+        data: {
+          propertyId: property.id,
+          landlordProfileId: landlord.landlordProfile.id,
+          shareBasisPoints: 10000,
+          isPrimary: true,
+          startsOn: new Date("2026-01-01"),
+        },
+      });
+    }
+  }
 
+  const management = await prisma.propertyManagementAssignment.findFirst({
+    where: { propertyId: property.id, managerUserId: manager.id, endsAt: null },
+  });
+  if (!management) {
     await prisma.propertyManagementAssignment.create({
       data: {
         propertyId: property.id,
@@ -81,7 +170,24 @@ async function main(): Promise<void> {
     });
   }
 
-  console.log("[DEV SEED] Development fixtures are loaded. These records are not production data.");
+  const document = await prisma.document.findFirst({
+    where: { propertyId: property.id, title: "[DEV SEED] Umowa zarządzania" },
+  });
+  if (!document) {
+    await prisma.document.create({
+      data: {
+        propertyId: property.id,
+        uploadedById: manager.id,
+        kind: "OTHER",
+        title: "[DEV SEED] Umowa zarządzania",
+        storageKey: "dev-seed/management-agreement.pdf",
+      },
+    });
+  }
+
+  console.log(
+    "[DEV SEED] Development fixtures are loaded. These records are not production data.",
+  );
 }
 
 main()

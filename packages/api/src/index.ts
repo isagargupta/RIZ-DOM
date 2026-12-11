@@ -99,6 +99,8 @@ export function parseEnquiry(input: unknown) {
 
 export { SESSION_COOKIE };
 
+export * from "./properties/service";
+
 export function jsonError(error: unknown): Response {
   const mapped = toErrorResponse(error);
   if (!(error instanceof Error) || mapped.status >= 500) {
