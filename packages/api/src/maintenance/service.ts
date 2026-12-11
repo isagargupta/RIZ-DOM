@@ -21,6 +21,8 @@ import {
   updateJobScheduleSchema,
 } from "@rizdom/validation";
 import { ForbiddenError, NotFoundError, ValidationError } from "../errors";
+import { enqueueBullJob } from "../notifications/queue";
+import { notifyMaintenanceEmergency } from "../notifications/service";
 
 const log = createLogger({ service: "maintenance" });
 
@@ -96,9 +98,34 @@ async function stampEscalationQueueRef(escalationId: string, ticketId: string): 
     log.warn("REDIS_URL missing; escalation recorded without queue ref", { escalationId, ticketId });
     return null;
   }
-  const ref = `pending:${escalationId}`;
+  const jobId = await enqueueBullJob("maintenance-escalation", "escalate", {
+    escalationId,
+    ticketId,
+  });
+  const ref = jobId ?? `pending:${escalationId}`;
   log.info("maintenance escalation ready for worker claim", { escalationId, ticketId, ref });
   return ref;
+}
+
+async function notifyEmergencySafe(ticket: {
+  id: string;
+  title: string;
+  reportedByUserId: string | null;
+  property?: { name: string } | null;
+}) {
+  try {
+    await notifyMaintenanceEmergency({
+      ticketId: ticket.id,
+      title: ticket.title,
+      propertyName: ticket.property?.name ?? "property",
+      reportedByUserId: ticket.reportedByUserId,
+    });
+  } catch (error) {
+    log.warn("emergency notification enqueue failed", {
+      ticketId: ticket.id,
+      message: error instanceof Error ? error.message : "unknown",
+    });
+  }
 }
 
 async function createEscalation(
@@ -375,10 +402,14 @@ export async function createTicket(actor: SessionPayload, input: unknown) {
       category: ticket.category,
     });
 
-    return tx.maintenanceTicket.findFirstOrThrow({
+    const created = await tx.maintenanceTicket.findFirstOrThrow({
       where: { id: ticket.id },
       include: ticketInclude,
     });
+    if (parsed.data.priority === "EMERGENCY") {
+      await notifyEmergencySafe(created);
+    }
+    return created;
   });
 }
 
@@ -862,10 +893,14 @@ export async function escalateTicket(actor: SessionPayload, input: unknown) {
       });
     }
 
-    return tx.maintenanceTicket.findFirstOrThrow({
+    const updated = await tx.maintenanceTicket.findFirstOrThrow({
       where: { id: ticket.id },
       include: ticketInclude,
     });
+    if (parsed.data.kind === "EMERGENCY") {
+      await notifyEmergencySafe(updated);
+    }
+    return updated;
   });
 }
 

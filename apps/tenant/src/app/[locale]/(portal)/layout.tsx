@@ -31,6 +31,7 @@ export default async function PortalLayout({
     { href: `${prefix}/messages`, label: t("tenant.navMessages"), icon: "messages" },
     { href: `${prefix}/rent`, label: t("tenant.navRent"), icon: "rent" },
     { href: `${prefix}/maintenance`, label: t("tenant.navMaintenance"), icon: "maintenance" },
+    { href: `${prefix}/notifications`, label: t("tenant.navNotifications"), icon: "announcements" },
   ];
 
   return (

@@ -594,6 +594,24 @@ export async function generateLandlordStatement(actor: SessionPayload, input: un
       statementId: statement.id,
       netPayableMinor: statement.netPayableMinor,
     });
+
+    if (issue && statement.landlord.userId) {
+      const periodLabel = `${parsed.data.periodStart.toISOString().slice(0, 10)} → ${parsed.data.periodEnd.toISOString().slice(0, 10)}`;
+      try {
+        const { notifyLandlordStatementReady } = await import("../notifications/service");
+        await notifyLandlordStatementReady({
+          statementId: statement.id,
+          landlordUserId: statement.landlord.userId,
+          periodLabel,
+        });
+      } catch (error) {
+        log.warn("statement notification enqueue failed", {
+          statementId: statement.id,
+          message: error instanceof Error ? error.message : "unknown",
+        });
+      }
+    }
+
     return statement;
   });
 }

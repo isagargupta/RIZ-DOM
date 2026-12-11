@@ -316,9 +316,15 @@ importers:
 
   apps/worker:
     dependencies:
+      '@rizdom/api':
+        specifier: workspace:*
+        version: link:../../packages/api
       '@rizdom/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@rizdom/database':
+        specifier: workspace:*
+        version: link:../../packages/database
       '@rizdom/logger':
         specifier: workspace:*
         version: link:../../packages/logger
@@ -362,6 +368,12 @@ importers:
       '@rizdom/validation':
         specifier: workspace:*
         version: link:../validation
+      bullmq:
+        specifier: 6.7.13
+        version: 6.7.13(ioredis@6.1.1)
+      ioredis:
+        specifier: 6.1.1
+        version: 6.1.1
     devDependencies:
       '@types/node':
         specifier: 22.20.8

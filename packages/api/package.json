@@ -18,7 +18,9 @@
     "@rizdom/database": "workspace:*",
     "@rizdom/logger": "workspace:*",
     "@rizdom/types": "workspace:*",
-    "@rizdom/validation": "workspace:*"
+    "@rizdom/validation": "workspace:*",
+    "bullmq": "6.7.13",
+    "ioredis": "6.1.1"
   },
   "devDependencies": {
     "typescript": "5.9.3",
