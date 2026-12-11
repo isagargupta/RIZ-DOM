@@ -13,8 +13,9 @@ const nextConfig: NextConfig = {
     "@rizdom/logger",
     "@rizdom/types",
     "@rizdom/validation",
+    "@rizdom/database",
   ],
-  serverExternalPackages: ["@prisma/client"],
+  serverExternalPackages: ["@prisma/client", "prisma"],
 };
 
 export default withNextIntl(nextConfig);

@@ -12,7 +12,7 @@ export default async function MaintenancePage({
   return (
     <>
       <PageHeader title={t("tenant.maintenanceTitle")} lead={t("tenant.maintenanceLead")} />
-      <EmptyState title={t("common.emptyTitle")} body={t("common.emptyBody")} />
+      <EmptyState title={t("common.emptyTitle")} body={t("tenant.maintenancePhaseNote")} />
     </>
   );
 }

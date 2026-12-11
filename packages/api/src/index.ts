@@ -93,6 +93,7 @@ export { SESSION_COOKIE };
 
 export * from "./properties/service";
 export * from "./crm/service";
+export * from "./portals/service";
 
 export function jsonError(error: unknown): Response {
   const mapped = toErrorResponse(error);

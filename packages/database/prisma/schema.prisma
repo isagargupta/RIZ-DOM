@@ -126,6 +126,19 @@ enum ViewingStatus {
   NO_SHOW
 }
 
+enum AnnouncementAudience {
+  ALL_PORTALS
+  LANDLORDS
+  TENANTS
+  PROPERTY
+}
+
+enum PortalMessageAuthorKind {
+  LANDLORD
+  TENANT
+  STAFF
+}
+
 model User {
   id             String     @id @default(uuid()) @db.Uuid
   email          String     @unique
@@ -145,6 +158,8 @@ model User {
   managedProperties     PropertyManagementAssignment[]
   auditEvents           AuditLog[]                     @relation("AuditActor")
   uploadedDocuments     Document[]                     @relation("DocumentUploader")
+  announcementsAuthored Announcement[]                 @relation("AnnouncementAuthor")
+  portalMessages        PortalMessage[]                @relation("PortalMessageAuthor")
 
   @@index([status])
   @@index([deletedAt])
@@ -248,9 +263,11 @@ model Property {
   management   PropertyManagementAssignment[]
   units        PropertyUnit[]
   tenancies    Tenancy[]
-  tickets      MaintenanceTicket[]
-  documents    Document[]
-  listings     Listing[]
+  tickets       MaintenanceTicket[]
+  documents     Document[]
+  listings      Listing[]
+  announcements Announcement[]
+  portalMessages PortalMessage[]
 
   @@index([city, country])
   @@index([availability])
@@ -329,6 +346,7 @@ model Tenancy {
   unit     PropertyUnit?   @relation(fields: [unitId], references: [id])
   tenants  TenancyTenant[]
   tickets  MaintenanceTicket[]
+  portalMessages PortalMessage[]
 
   @@index([propertyId, status])
   @@index([deletedAt])
@@ -494,6 +512,52 @@ model ViewingAppointment {
   @@index([listingId])
   @@index([status])
   @@index([scheduledAt])
+}
+
+/// Staff-published portal announcement. Not a tenancy or payment event.
+model Announcement {
+  id          String                @id @default(uuid()) @db.Uuid
+  title       String
+  body        String
+  audience    AnnouncementAudience  @default(ALL_PORTALS)
+  propertyId  String?               @db.Uuid
+  authorId    String?               @db.Uuid
+  publishedAt DateTime?             @db.Timestamptz(3)
+  createdAt   DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime              @updatedAt @db.Timestamptz(3)
+  deletedAt   DateTime?             @db.Timestamptz(3)
+
+  property Property? @relation(fields: [propertyId], references: [id])
+  author   User?     @relation("AnnouncementAuthor", fields: [authorId], references: [id])
+
+  @@index([audience, publishedAt])
+  @@index([propertyId])
+}
+
+/// Portal communication between landlords/tenants and RIZDOM staff.
+model PortalMessage {
+  id           String                   @id @default(uuid()) @db.Uuid
+  authorUserId String                   @db.Uuid
+  authorKind   PortalMessageAuthorKind
+  propertyId   String?                  @db.Uuid
+  tenancyId    String?                  @db.Uuid
+  subject      String
+  body         String
+  parentId     String?                  @db.Uuid
+  createdAt    DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime                 @updatedAt @db.Timestamptz(3)
+  deletedAt    DateTime?                @db.Timestamptz(3)
+
+  author   User      @relation("PortalMessageAuthor", fields: [authorUserId], references: [id])
+  property Property? @relation(fields: [propertyId], references: [id])
+  tenancy  Tenancy?  @relation(fields: [tenancyId], references: [id])
+  parent   PortalMessage?  @relation("PortalMessageThread", fields: [parentId], references: [id])
+  replies  PortalMessage[] @relation("PortalMessageThread")
+
+  @@index([authorUserId, createdAt])
+  @@index([propertyId])
+  @@index([tenancyId])
+  @@index([parentId])
 }
 
 model Notification {

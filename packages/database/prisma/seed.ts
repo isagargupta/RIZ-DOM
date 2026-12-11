@@ -11,6 +11,7 @@ const prisma = new PrismaClient();
 
 const IDS = {
   landlord: "00000000-0000-4000-8000-000000000008",
+  tenant: "00000000-0000-4000-8000-000000000009",
   propertyManager: "00000000-0000-4000-8000-000000000004",
   admin: "00000000-0000-4000-8000-000000000002",
 } as const;
@@ -22,6 +23,7 @@ async function ensureUser(input: {
   role: Role;
   staffCode?: string;
   landlordLegalName?: string;
+  asTenant?: boolean;
 }) {
   const byEmail = await prisma.user.findUnique({
     where: { email: input.email },
@@ -80,9 +82,17 @@ async function ensureUser(input: {
     });
   }
 
+  if (input.asTenant) {
+    await prisma.tenantProfile.upsert({
+      where: { userId: user.id },
+      update: { deletedAt: null },
+      create: { userId: user.id },
+    });
+  }
+
   return prisma.user.findUniqueOrThrow({
     where: { id: user.id },
-    include: { landlordProfile: true },
+    include: { landlordProfile: true, tenantProfile: true },
   });
 }
 
@@ -115,6 +125,14 @@ async function main(): Promise<void> {
     displayName: "[DEV SEED] Admin",
     role: Role.ADMIN,
     staffCode: "DEV-ADMIN-001",
+  });
+
+  const tenant = await ensureUser({
+    id: IDS.tenant,
+    email: "dev.tenant@rizdom.local",
+    displayName: "[DEV SEED] Tenant",
+    role: Role.TENANT,
+    asTenant: true,
   });
 
   let property = await prisma.property.findFirst({
@@ -227,9 +245,51 @@ async function main(): Promise<void> {
     });
   }
 
+  let tenancy = await prisma.tenancy.findFirst({
+    where: {
+      propertyId: property.id,
+      tenants: { some: { tenant: { userId: tenant.id } } },
+    },
+  });
+  if (!tenancy && tenant.tenantProfile) {
+    tenancy = await prisma.tenancy.create({
+      data: {
+        propertyId: property.id,
+        status: "ACTIVE",
+        startsOn: new Date("2026-01-01"),
+        rentAmountMinor: 450000,
+        currency: "PLN",
+        depositAmountMinor: 450000,
+        tenants: {
+          create: {
+            tenantProfileId: tenant.tenantProfile.id,
+            isPrimary: true,
+          },
+        },
+      },
+    });
+  }
+
+  const announcement = await prisma.announcement.findFirst({
+    where: { title: "[DEV SEED] Komunikat portalowy" },
+  });
+  if (!announcement) {
+    await prisma.announcement.create({
+      data: {
+        title: "[DEV SEED] Komunikat portalowy",
+        body: "[DEV SEED] Ogłoszenie dla portali właściciela i najemcy. Nie jest to potwierdzenie płatności ani naprawy.",
+        audience: "ALL_PORTALS",
+        authorId: IDS.admin,
+        publishedAt: new Date("2026-12-01T09:00:00.000Z"),
+      },
+    });
+  }
+
   console.log(
     "[DEV SEED] Development fixtures are loaded, including published listing",
     listing.slug,
+    "and tenant tenancy",
+    tenancy?.id ?? "none",
     ". These records are not production data.",
   );
 }
