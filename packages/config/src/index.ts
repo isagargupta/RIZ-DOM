@@ -24,6 +24,14 @@ export const serverEnvSchema = z.object({
     .string()
     .optional()
     .transform((value) => value === "true"),
+  /** Preferred PSP. Falls back to MOCK when credentials for the chosen provider are missing. */
+  PAYMENT_PROVIDER: z.enum(["mock", "przelewy24", "payu", "stripe"]).optional().default("mock"),
+  P24_MERCHANT_ID: optionalString,
+  P24_POS_ID: optionalString,
+  P24_CRC: optionalString,
+  PAYU_POS_ID: optionalString,
+  PAYU_CLIENT_SECRET: optionalString,
+  STRIPE_SECRET_KEY: optionalString,
 });
 
 export const publicEnvSchema = z.object({
@@ -96,4 +104,21 @@ export function isDatabaseConfigured(env: ServerEnv = loadServerEnv()): boolean 
 
 export function isSupabaseConfigured(env: ServerEnv = loadServerEnv()): boolean {
   return Boolean(env.SUPABASE_URL && env.SUPABASE_ANON_KEY);
+}
+
+export type ResolvedPaymentProvider = "MOCK" | "PRZELEWY24" | "PAYU" | "STRIPE";
+
+/** Resolve the active payment provider. Missing credentials always force MOCK — never fake success. */
+export function resolvePaymentProvider(env: ServerEnv = loadServerEnv()): ResolvedPaymentProvider {
+  const preferred = env.PAYMENT_PROVIDER ?? "mock";
+  if (preferred === "przelewy24" && env.P24_MERCHANT_ID && env.P24_POS_ID && env.P24_CRC) {
+    return "PRZELEWY24";
+  }
+  if (preferred === "payu" && env.PAYU_POS_ID && env.PAYU_CLIENT_SECRET) {
+    return "PAYU";
+  }
+  if (preferred === "stripe" && env.STRIPE_SECRET_KEY) {
+    return "STRIPE";
+  }
+  return "MOCK";
 }

@@ -77,3 +77,19 @@ test("tenant portal shows seeded tenancy when database is configured", async ({ 
   await page.getByRole("navigation").getByRole("link", { name: "Dokumenty" }).click();
   await expect(page.getByText("[DEV SEED] Umowa zarządzania")).toBeVisible();
 });
+
+test("tenant rent invoice can start mock payment and confirm on the server", async ({ page }) => {
+  test.skip(!process.env.DATABASE_URL, "DATABASE_URL is required for finance persistence");
+  await page.goto("http://127.0.0.1:3002/pl/login");
+  await Promise.all([
+    page.waitForURL(/\/pl\/dashboard/),
+    page.getByRole("button", { name: /Najemca/ }).click(),
+  ]);
+  await page.goto("http://127.0.0.1:3002/pl/rent");
+  await expect(page.getByRole("heading", { name: "Czynsz" })).toBeVisible();
+  await expect(page.getByText("[DEV SEED] Mieszkanie testowe")).toBeVisible();
+  await page.getByRole("button", { name: "Rozpocznij płatność" }).click();
+  await expect(page.getByRole("button", { name: /Potwierdź płatność mock/ })).toBeVisible();
+  await page.getByRole("button", { name: /Potwierdź płatność mock/ }).click();
+  await expect(page.getByText(/PAID|PARTIALLY_PAID/)).toBeVisible();
+});

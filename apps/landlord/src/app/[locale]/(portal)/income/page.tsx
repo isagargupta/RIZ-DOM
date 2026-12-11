@@ -1,5 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { EmptyState, PageHeader } from "@rizdom/ui";
+import { PageHeader } from "@rizdom/ui";
+import { IncomePanel } from "@/components/income-panel";
 
 export default async function IncomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -8,7 +9,20 @@ export default async function IncomePage({ params }: { params: Promise<{ locale:
   return (
     <>
       <PageHeader title={t("landlord.incomeTitle")} lead={t("landlord.incomeLead")} />
-      <EmptyState title={t("common.emptyTitle")} body={t("common.emptyBody")} />
+      <IncomePanel
+        locale={locale}
+        labels={{
+          refresh: t("common.refresh"),
+          dbUnavailable: t("common.dbUnavailable"),
+          separationNote: t("landlord.incomeSeparationNote"),
+          openPayable: t("landlord.incomeOpenPayable"),
+          noStatements: t("landlord.noStatements"),
+          rentCollected: t("landlord.incomeRentCollected"),
+          fees: t("landlord.incomeFees"),
+          expenses: t("landlord.incomeExpenses"),
+          net: t("landlord.incomeNet"),
+        }}
+      />
     </>
   );
 }

@@ -100,6 +100,48 @@ enum LedgerEntryStatus {
   REVERSED
 }
 
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  VOID
+  OVERDUE
+}
+
+enum PaymentProviderKind {
+  MOCK
+  PRZELEWY24
+  PAYU
+  STRIPE
+}
+
+enum PaymentIntentStatus {
+  CREATED
+  AWAITING_PROVIDER
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum ExpenseStatus {
+  DRAFT
+  POSTED
+  REVERSED
+}
+
+enum StatementStatus {
+  DRAFT
+  ISSUED
+}
+
+enum StatementLineKind {
+  RENT_COLLECTION
+  MANAGEMENT_FEE
+  EXPENSE
+  ADJUSTMENT
+}
+
 enum DocumentKind {
   LEASE
   IDENTITY
@@ -160,6 +202,7 @@ model User {
   uploadedDocuments     Document[]                     @relation("DocumentUploader")
   announcementsAuthored Announcement[]                 @relation("AnnouncementAuthor")
   portalMessages        PortalMessage[]                @relation("PortalMessageAuthor")
+  paymentIntentsConfirmed PaymentIntent[]              @relation("PaymentConfirmedBy")
 
   @@index([status])
   @@index([deletedAt])
@@ -207,6 +250,8 @@ model LandlordProfile {
 
   user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   ownerships PropertyOwnership[]
+  statements LandlordStatement[]
+  feeCharges ManagementFeeCharge[]
 }
 
 model TenantProfile {
@@ -268,6 +313,9 @@ model Property {
   listings      Listing[]
   announcements Announcement[]
   portalMessages PortalMessage[]
+  rentInvoices  RentInvoice[]
+  feeCharges    ManagementFeeCharge[]
+  expenses      PropertyExpense[]
 
   @@index([city, country])
   @@index([availability])
@@ -347,6 +395,7 @@ model Tenancy {
   tenants  TenancyTenant[]
   tickets  MaintenanceTicket[]
   portalMessages PortalMessage[]
+  rentInvoices RentInvoice[]
 
   @@index([propertyId, status])
   @@index([deletedAt])
@@ -408,6 +457,7 @@ model LedgerAccount {
 
   entries LedgerEntry[]
 
+  @@unique([kind, currency, name])
   @@index([kind])
 }
 
@@ -419,15 +469,158 @@ model LedgerEntry {
   currency      CurrencyCode
   status        LedgerEntryStatus @default(POSTED)
   reference     String?
+  memo          String?
+  propertyId    String?           @db.Uuid
+  tenancyId     String?           @db.Uuid
+  invoiceId     String?           @db.Uuid
   reversalOfId  String?           @unique @db.Uuid
   occurredAt    DateTime          @db.Timestamptz(3)
   createdAt     DateTime          @default(now()) @db.Timestamptz(3)
 
   account    LedgerAccount @relation(fields: [accountId], references: [id])
+  invoice    RentInvoice?  @relation(fields: [invoiceId], references: [id])
   reversalOf LedgerEntry?  @relation("LedgerReversal", fields: [reversalOfId], references: [id])
   reversedBy LedgerEntry?  @relation("LedgerReversal")
+  feeCharges ManagementFeeCharge[]
+  expenses   PropertyExpense[]
 
   @@index([accountId, occurredAt])
+  @@index([invoiceId])
+  @@index([propertyId])
+}
+
+/// Rent invoice for a tenancy period. Paid only after provider confirmation posts the ledger.
+model RentInvoice {
+  id              String        @id @default(uuid()) @db.Uuid
+  tenancyId       String        @db.Uuid
+  propertyId      String        @db.Uuid
+  periodStart     DateTime      @db.Date
+  periodEnd       DateTime      @db.Date
+  amountMinor     Int
+  paidAmountMinor Int           @default(0)
+  currency        CurrencyCode  @default(PLN)
+  status          InvoiceStatus @default(DRAFT)
+  dueAt           DateTime      @db.Timestamptz(3)
+  issuedAt        DateTime?     @db.Timestamptz(3)
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @db.Timestamptz(3)
+  deletedAt       DateTime?     @db.Timestamptz(3)
+
+  tenancy  Tenancy         @relation(fields: [tenancyId], references: [id])
+  property Property        @relation(fields: [propertyId], references: [id])
+  payments PaymentIntent[]
+  ledger   LedgerEntry[]
+
+  @@index([tenancyId, status])
+  @@index([propertyId])
+  @@index([dueAt])
+  @@index([status])
+}
+
+/// Provider-backed payment attempt. Frontend cannot mark SUCCEEDED alone.
+model PaymentIntent {
+  id                   String              @id @default(uuid()) @db.Uuid
+  invoiceId            String              @db.Uuid
+  provider             PaymentProviderKind
+  providerRef          String              @unique
+  amountMinor          Int
+  currency             CurrencyCode        @default(PLN)
+  status               PaymentIntentStatus @default(CREATED)
+  redirectUrl          String?
+  confirmationSource   String?
+  confirmedAt          DateTime?           @db.Timestamptz(3)
+  confirmedByUserId    String?             @db.Uuid
+  createdAt            DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime            @updatedAt @db.Timestamptz(3)
+
+  invoice     RentInvoice @relation(fields: [invoiceId], references: [id])
+  confirmedBy User?       @relation("PaymentConfirmedBy", fields: [confirmedByUserId], references: [id])
+
+  @@index([invoiceId, status])
+  @@index([provider, status])
+}
+
+/// RIZDOM management fee — company revenue, never landlord rent funds.
+model ManagementFeeCharge {
+  id                String       @id @default(uuid()) @db.Uuid
+  propertyId        String       @db.Uuid
+  landlordProfileId String?      @db.Uuid
+  periodStart       DateTime     @db.Date
+  periodEnd         DateTime     @db.Date
+  amountMinor       Int
+  currency          CurrencyCode @default(PLN)
+  description       String
+  ledgerEntryId     String?      @db.Uuid
+  createdAt         DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime     @updatedAt @db.Timestamptz(3)
+  deletedAt         DateTime?    @db.Timestamptz(3)
+
+  property  Property         @relation(fields: [propertyId], references: [id])
+  landlord  LandlordProfile? @relation(fields: [landlordProfileId], references: [id])
+  ledgerEntry LedgerEntry?   @relation(fields: [ledgerEntryId], references: [id])
+
+  @@index([propertyId])
+  @@index([landlordProfileId])
+}
+
+/// Property expense tracked separately from rent collection and company revenue.
+model PropertyExpense {
+  id            String        @id @default(uuid()) @db.Uuid
+  propertyId    String        @db.Uuid
+  amountMinor   Int
+  currency      CurrencyCode  @default(PLN)
+  category      String
+  description   String
+  status        ExpenseStatus @default(DRAFT)
+  occurredAt    DateTime      @db.Timestamptz(3)
+  ledgerEntryId String?       @db.Uuid
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
+  deletedAt     DateTime?     @db.Timestamptz(3)
+
+  property    Property     @relation(fields: [propertyId], references: [id])
+  ledgerEntry LedgerEntry? @relation(fields: [ledgerEntryId], references: [id])
+
+  @@index([propertyId, status])
+  @@index([occurredAt])
+}
+
+/// Period statement for a landlord. Net payable is landlord funds, not company revenue.
+model LandlordStatement {
+  id                 String          @id @default(uuid()) @db.Uuid
+  landlordProfileId  String          @db.Uuid
+  periodStart        DateTime        @db.Date
+  periodEnd          DateTime        @db.Date
+  status             StatementStatus @default(DRAFT)
+  currency           CurrencyCode    @default(PLN)
+  totalRentMinor     Int             @default(0)
+  totalFeesMinor     Int             @default(0)
+  totalExpensesMinor Int             @default(0)
+  netPayableMinor    Int             @default(0)
+  issuedAt           DateTime?       @db.Timestamptz(3)
+  createdAt          DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime        @updatedAt @db.Timestamptz(3)
+  deletedAt          DateTime?       @db.Timestamptz(3)
+
+  landlord LandlordProfile         @relation(fields: [landlordProfileId], references: [id])
+  lines    LandlordStatementLine[]
+
+  @@index([landlordProfileId, periodStart])
+  @@index([status])
+}
+
+model LandlordStatementLine {
+  id          String            @id @default(uuid()) @db.Uuid
+  statementId String            @db.Uuid
+  kind        StatementLineKind
+  amountMinor Int
+  description String
+  reference   String?
+  createdAt   DateTime          @default(now()) @db.Timestamptz(3)
+
+  statement LandlordStatement @relation(fields: [statementId], references: [id], onDelete: Cascade)
+
+  @@index([statementId])
 }
 
 model Document {

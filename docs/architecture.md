@@ -72,8 +72,12 @@ Staff publish listings with slug URLs. The public catalogue only shows listings 
 
 ## Tenant and landlord portals (Phase 4)
 
-Tenants see linked tenancies (status, rent/deposit amounts as display only), property documents metadata, announcements, and messages to RIZDOM. Landlords keep the Phase 2 portfolio and add documents, announcements, and messages. Staff publish announcements and reply in the admin comms console. Rent payment capture and full maintenance ticketing remain later phases; those portal screens stay honest shells.
+Tenants see linked tenancies (status, rent/deposit amounts as display only), property documents metadata, announcements, and messages to RIZDOM. Landlords keep the Phase 2 portfolio and add documents, announcements, and messages. Staff publish announcements and reply in the admin comms console. Full maintenance ticketing remains a later phase.
+
+## Rent and finance (Phase 5)
+
+Staff issue rent invoices against active tenancies. Tenants create payment intents through a provider abstraction (Przelewy24 / PayU / Stripe when credentials exist; otherwise MOCK). Paid status is set only after a server confirmation path posts immutable ledger entries — never from a browser-only flag. Management fees credit company revenue; expenses and fees reduce landlord payable. Landlord statements compute net payable as collected rent minus fees and expenses. ADR 0009 records the separation rules.
 
 ## What remains later
 
-Payment provider integration (Phase 5) and the complete maintenance product (Phase 6). Document rows store metadata and a storage key only; portals do not present invented file downloads as production uploads.
+The complete maintenance product (Phase 6). Document rows store metadata and a storage key only; portals do not present invented file downloads as production uploads.
