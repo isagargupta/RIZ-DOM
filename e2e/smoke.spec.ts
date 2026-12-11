@@ -1,0 +1,35 @@
+import { expect, test } from "@playwright/test";
+
+test("public site defaults to Polish and can switch to English", async ({ page }) => {
+  await page.goto("http://127.0.0.1:3000/");
+  await expect(page).toHaveURL(/\/pl/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Twoja nieruchomość");
+  await page.getByRole("link", { name: "English" }).click();
+  await expect(page).toHaveURL(/\/en/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Your property");
+});
+
+test("landlord dashboard redirects anonymous visitors to sign-in", async ({ page }) => {
+  await page.goto("http://127.0.0.1:3001/pl/dashboard");
+  await expect(page).toHaveURL(/\/pl\/login/);
+  await expect(page.getByRole("heading", { name: "Logowanie", exact: true })).toBeVisible();
+});
+
+test("landlord development session opens the shell and tenant role is refused", async ({
+  page,
+}) => {
+  await page.goto("http://127.0.0.1:3001/pl/login");
+  await page.getByRole("button", { name: /Właściciel/ }).click();
+  await expect(page).toHaveURL(/\/pl\/dashboard/);
+  await expect(page.getByRole("heading", { name: "Przegląd portfela" })).toBeVisible();
+  await page.getByRole("link", { name: "Portfel" }).click();
+  await expect(page).toHaveURL(/\/pl\/portfolio/);
+
+  await page.getByRole("button", { name: "Wyloguj się" }).click();
+  await expect(page).toHaveURL(/\/pl\/login/);
+
+  const denied = await page.request.post("http://127.0.0.1:3001/api/auth/dev-session", {
+    data: { role: "TENANT", locale: "pl" },
+  });
+  expect(denied.status()).toBe(403);
+});
