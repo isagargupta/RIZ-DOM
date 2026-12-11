@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PageHeader } from "@rizdom/ui";
 import { ContractorJobsConsole } from "@/components/jobs-console";
@@ -24,6 +25,16 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
           status: t("contractor.jobStatus"),
         }}
       />
+      <div className="rz-quick-links">
+        <Link className="rz-quick-link" href={`/${locale}/jobs`}>
+          <strong>{t("contractor.navJobs")}</strong>
+          <span>{t("contractor.jobsLead")}</span>
+        </Link>
+        <Link className="rz-quick-link" href={`/${locale}/schedule`}>
+          <strong>{t("contractor.navSchedule")}</strong>
+          <span>{t("contractor.scheduleLead")}</span>
+        </Link>
+      </div>
     </>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { Button } from "@rizdom/ui";
+import { Button, EmptyState } from "@rizdom/ui";
 
 type ListingRow = {
   id: string;
@@ -27,6 +27,14 @@ function formatRent(amountMinor: number, currency: string, locale: string) {
   }).format(amountMinor / 100);
 }
 
+function plnToMinor(value: FormDataEntryValue | null) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  const pln = Number(raw);
+  if (!Number.isFinite(pln) || pln < 0) return "";
+  return String(Math.round(pln * 100));
+}
+
 export function ListingSearch({
   locale,
   labels,
@@ -46,13 +54,16 @@ export function ListingSearch({
     persisted: string;
     dbUnavailable: string;
     listingNote: string;
+    loading: string;
   };
 }) {
   const [listings, setListings] = useState<ListingRow[]>([]);
   const [persistence, setPersistence] = useState("unknown");
   const [message, setMessage] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   async function load(params?: URLSearchParams) {
+    setLoading(true);
     const query = params?.toString();
     const response = await fetch(`/api/listings${query ? `?${query}` : ""}`);
     const body = (await response.json()) as {
@@ -60,8 +71,10 @@ export function ListingSearch({
       persistence?: string;
       error?: { message?: string };
     };
+    setLoading(false);
     if (!response.ok) {
       setMessage(body.error?.message ?? labels.dbUnavailable);
+      setListings([]);
       return;
     }
     setListings(body.listings ?? []);
@@ -78,18 +91,22 @@ export function ListingSearch({
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const params = new URLSearchParams();
-    for (const key of ["city", "country", "bedrooms", "minRentMinor", "maxRentMinor"] as const) {
+    for (const key of ["city", "country", "bedrooms"] as const) {
       const value = String(form.get(key) ?? "").trim();
       if (value) params.set(key, value);
     }
+    const minRentMinor = plnToMinor(form.get("minRentPln"));
+    const maxRentMinor = plnToMinor(form.get("maxRentPln"));
+    if (minRentMinor) params.set("minRentMinor", minRentMinor);
+    if (maxRentMinor) params.set("maxRentMinor", maxRentMinor);
     void load(params);
   }
 
   return (
-    <div style={{ display: "grid", gap: 20 }}>
+    <div className="rz-stack">
       <p className="rz-muted">{labels.listingNote}</p>
-      <form onSubmit={onSearch} className="rz-panel" style={{ display: "grid", gap: 12 }}>
-        <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))" }}>
+      <form onSubmit={onSearch} className="rz-form-card">
+        <div className="rz-filter-grid">
           <div className="rz-field">
             <label className="rz-label" htmlFor="city">
               {labels.city}
@@ -109,48 +126,63 @@ export function ListingSearch({
             <input className="rz-input" id="bedrooms" name="bedrooms" type="number" min={0} />
           </div>
           <div className="rz-field">
-            <label className="rz-label" htmlFor="minRentMinor">
+            <label className="rz-label" htmlFor="minRentPln">
               {labels.minRent}
             </label>
-            <input className="rz-input" id="minRentMinor" name="minRentMinor" type="number" min={0} />
+            <input className="rz-input" id="minRentPln" name="minRentPln" type="number" min={0} step="1" />
           </div>
           <div className="rz-field">
-            <label className="rz-label" htmlFor="maxRentMinor">
+            <label className="rz-label" htmlFor="maxRentPln">
               {labels.maxRent}
             </label>
-            <input className="rz-input" id="maxRentMinor" name="maxRentMinor" type="number" min={0} />
+            <input className="rz-input" id="maxRentPln" name="maxRentPln" type="number" min={0} step="1" />
           </div>
         </div>
-        <Button type="submit" variant="accent">
-          {labels.search}
-        </Button>
-        <span className="rz-muted">
-          {persistence === "postgres" ? labels.persisted : labels.dbUnavailable}
-        </span>
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", marginTop: 8 }}>
+          <Button type="submit" variant="accent">
+            {labels.search}
+          </Button>
+        </div>
       </form>
-      {message ? <p role="status">{message}</p> : null}
-      {listings.length === 0 ? (
-        <p>{labels.empty}</p>
+      {persistence === "unavailable" || message ? (
+        <p className="rz-status" data-tone="danger" role="status">
+          {message ?? labels.dbUnavailable}
+        </p>
+      ) : null}
+      {loading ? (
+        <p className="rz-muted" role="status">
+          {labels.loading}
+        </p>
+      ) : listings.length === 0 ? (
+        <EmptyState title={labels.empty} body={labels.listingNote} />
       ) : (
-        listings.map((listing) => (
-          <article className="rz-panel" key={listing.id}>
-            <h2>{listing.headline}</h2>
-            <p>
-              {listing.property.city}, {listing.property.country}
-            </p>
-            <p>
-              {labels.rent}: {formatRent(listing.rentAmountMinor, listing.currency, locale)}
-              {listing.bedrooms != null ? ` · ${listing.bedrooms}` : ""}
-            </p>
-            <p className="rz-muted">
-              {labels.availability}: {listing.property.availability}
-            </p>
-            <p>{listing.summary}</p>
-            <Link className="rz-button rz-button-accent" href={`/${locale}/properties/${listing.slug}`}>
-              {labels.viewDetails}
-            </Link>
-          </article>
-        ))
+        <div className="rz-listing-grid">
+          {listings.map((listing) => (
+            <article className="rz-listing-card" key={listing.id}>
+              <h2>{listing.headline}</h2>
+              <div className="rz-listing-meta">
+                <span>
+                  {listing.property.city}, {listing.property.country}
+                </span>
+                <span>
+                  {labels.rent}: {formatRent(listing.rentAmountMinor, listing.currency, locale)}
+                </span>
+                {listing.bedrooms != null ? (
+                  <span>
+                    {labels.bedrooms}: {listing.bedrooms}
+                  </span>
+                ) : null}
+                <span>
+                  {labels.availability}: {listing.property.availability}
+                </span>
+              </div>
+              <p>{listing.summary}</p>
+              <Link className="rz-button rz-button-accent" href={`/${locale}/properties/${listing.slug}`}>
+                {labels.viewDetails}
+              </Link>
+            </article>
+          ))}
+        </div>
       )}
     </div>
   );

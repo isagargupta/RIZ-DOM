@@ -8,11 +8,13 @@ export function LoginForm({
   continueLabel,
   locale,
   homePath,
+  failedLabel,
 }: {
   roles: { role: string; label: string }[];
   continueLabel: string;
   locale: string;
   homePath: string;
+  failedLabel: string;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -28,7 +30,7 @@ export function LoginForm({
     setPending(false);
     if (!response.ok) {
       const body = (await response.json()) as { error?: { message?: string } };
-      setError(body.error?.message ?? "Sign-in failed");
+      setError(body.error?.message ?? failedLabel);
       return;
     }
     window.location.href = homePath;
@@ -47,7 +49,11 @@ export function LoginForm({
           {continueLabel} {item.label}
         </Button>
       ))}
-      {error ? <p role="alert">{error}</p> : null}
+      {error ? (
+        <p className="rz-status" data-tone="danger" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

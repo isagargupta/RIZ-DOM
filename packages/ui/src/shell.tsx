@@ -19,6 +19,8 @@ import {
   ContactRound,
   Megaphone,
   MessagesSquare,
+  Bell,
+  BarChart3,
 } from "lucide-react";
 
 const ICONS = {
@@ -41,6 +43,8 @@ const ICONS = {
   crm: ContactRound,
   announcements: Megaphone,
   messages: MessagesSquare,
+  notifications: Bell,
+  reports: BarChart3,
 } as const;
 
 export type NavIcon = keyof typeof ICONS;
@@ -136,7 +140,7 @@ export function PageHeader({
 
 export function EmptyState({ title, body }: { title: string; body: string }) {
   return (
-    <section className="rz-panel">
+    <section className="rz-panel rz-empty-state">
       <h2>{title}</h2>
       <p className="rz-muted">{body}</p>
     </section>

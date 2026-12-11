@@ -39,8 +39,8 @@ export default async function PortalLayout({
       closeMenuLabel={t("common.closeMenu")}
       nav={nav}
       topbar={
-        <div style={{ display: "flex", gap: 12, alignItems: "center", marginLeft: "auto" }}>
-          <span>
+        <div className="rz-topbar-actions">
+          <span className="rz-session-chip">
             {t("common.sessionActive")} {session.displayName}
           </span>
           <LocaleSwitcher

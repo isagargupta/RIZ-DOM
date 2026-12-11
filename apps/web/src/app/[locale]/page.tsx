@@ -14,6 +14,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <span className="rz-home-header-brand">{t("common.brand")}</span>
         <nav aria-label={t("common.brand")}>
           <Link href={`/${locale}/properties`}>{t("web.navProperties")}</Link>
+          <Link href={`/${locale}/owners`}>{t("web.navOwners")}</Link>
           <Link href={`/${locale}/about`}>{t("web.navAbout")}</Link>
           <Link href={`/${locale}/contact`}>{t("web.navContact")}</Link>
           <LocaleSwitcher
@@ -49,10 +50,20 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <article>
               <h2>{t("web.landlordsTitle")}</h2>
               <p>{t("web.landlordsBody")}</p>
+              <p style={{ marginTop: 16 }}>
+                <Link className="rz-button rz-button-primary" href={`/${locale}/owners`}>
+                  {t("web.navOwners")}
+                </Link>
+              </p>
             </article>
             <article>
               <h2>{t("web.tenantsTitle")}</h2>
               <p>{t("web.tenantsBody")}</p>
+              <p style={{ marginTop: 16 }}>
+                <Link className="rz-button rz-button-ghost" href={`/${locale}/contact`}>
+                  {t("web.heroSecondary")}
+                </Link>
+              </p>
             </article>
           </div>
         </section>
@@ -90,6 +101,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </div>
           <nav className="rz-home-footer-nav" aria-label={t("web.footer")}>
             <Link href={`/${locale}/properties`}>{t("web.navProperties")}</Link>
+            <Link href={`/${locale}/owners`}>{t("web.navOwners")}</Link>
             <Link href={`/${locale}/about`}>{t("web.navAbout")}</Link>
             <Link href={`/${locale}/contact`}>{t("web.navContact")}</Link>
           </nav>

@@ -2,8 +2,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { isDatabaseConfigured } from "@rizdom/config";
 import { getPublicListingBySlug } from "@rizdom/api";
-import { PageHeader } from "@rizdom/ui";
-import { PublicHeader } from "@/components/public-header";
+import { PublicPage } from "@/components/public-page";
 import { EnquiryForm } from "@/components/enquiry-form";
 
 function formatRent(amountMinor: number, currency: string, locale: string) {
@@ -25,12 +24,9 @@ export default async function ListingDetailPage({
 
   if (!isDatabaseConfigured()) {
     return (
-      <>
-        <PublicHeader locale={locale} />
-        <main className="rz-hero">
-          <PageHeader title={t("web.propertiesTitle")} lead={t("common.dbUnavailable")} />
-        </main>
-      </>
+      <PublicPage locale={locale} title={t("web.propertiesTitle")} lead={t("common.dbUnavailable")}>
+        <p className="rz-muted">{t("common.dbUnavailable")}</p>
+      </PublicPage>
     );
   }
 
@@ -42,45 +38,55 @@ export default async function ListingDetailPage({
   }
 
   return (
-    <>
-      <PublicHeader locale={locale} />
-      <main className="rz-hero">
-        <PageHeader title={listing.headline} lead={listing.summary} />
-        <section className="rz-panel">
-          <p>
-            {listing.property.addressLine1}, {listing.property.city}, {listing.property.country} (
-            {listing.property.timezone})
-          </p>
-          <p>
-            {t("web.rent")}: {formatRent(listing.rentAmountMinor, listing.currency, locale)}
-          </p>
+    <PublicPage locale={locale} title={listing.headline} lead={listing.summary}>
+      <div className="rz-detail-grid">
+        <div className="rz-detail-facts">
+          <div className="rz-fact">
+            <strong>{t("web.filterCity")}</strong>
+            <span>
+              {listing.property.city}, {listing.property.country}
+            </span>
+          </div>
+          <div className="rz-fact">
+            <strong>{t("web.rent")}</strong>
+            <span>{formatRent(listing.rentAmountMinor, listing.currency, locale)}</span>
+          </div>
           {listing.bedrooms != null ? (
-            <p>
-              {t("web.filterBedrooms")}: {listing.bedrooms}
-            </p>
+            <div className="rz-fact">
+              <strong>{t("web.filterBedrooms")}</strong>
+              <span>{listing.bedrooms}</span>
+            </div>
           ) : null}
-          <p className="rz-muted">
-            {t("web.availability")}: {listing.property.availability}
-          </p>
-          <p className="rz-muted">{t("web.listingNote")}</p>
+          <div className="rz-fact">
+            <strong>{t("web.availability")}</strong>
+            <span>{listing.property.availability}</span>
+          </div>
+        </div>
+        <p>
+          {listing.property.addressLine1}, {listing.property.city}
+        </p>
+        <p className="rz-muted">{t("web.listingNote")}</p>
+        <section className="rz-stack">
+          <h2 className="rz-page-title" style={{ fontSize: "1.75rem" }}>
+            {t("web.enquireTitle")}
+          </h2>
+          <EnquiryForm
+            listingSlug={listing.slug}
+            labels={{
+              name: t("web.contactName"),
+              email: t("web.contactEmail"),
+              phone: t("web.contactPhone"),
+              city: t("web.contactCity"),
+              message: t("web.contactMessage"),
+              submit: t("web.contactSubmit"),
+              accepted: t("web.contactAccepted"),
+              invalid: t("web.contactInvalid"),
+              requestViewing: t("web.requestViewing"),
+              preferredViewing: t("web.preferredViewing"),
+            }}
+          />
         </section>
-        <h2>{t("web.enquireTitle")}</h2>
-        <EnquiryForm
-          listingSlug={listing.slug}
-          labels={{
-            name: t("web.contactName"),
-            email: t("web.contactEmail"),
-            phone: t("web.contactPhone"),
-            city: t("web.contactCity"),
-            message: t("web.contactMessage"),
-            submit: t("web.contactSubmit"),
-            accepted: t("web.contactAccepted"),
-            invalid: t("web.contactInvalid"),
-            requestViewing: t("web.requestViewing"),
-            preferredViewing: t("web.preferredViewing"),
-          }}
-        />
-      </main>
-    </>
+      </div>
+    </PublicPage>
   );
 }

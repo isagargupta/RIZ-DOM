@@ -1,6 +1,6 @@
+import Link from "next/link";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PageHeader } from "@rizdom/ui";
-import Link from "next/link";
 
 export default async function DashboardPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -8,27 +8,30 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
   const t = await getTranslations();
   return (
     <>
-      <PageHeader
-        eyebrow={t("common.phaseBadge")}
-        title={t("admin.overviewTitle")}
-        lead={t("admin.overviewLead")}
-      />
-      <section className="rz-panel">
-        <p>{t("common.persisted")}</p>
-        <p className="rz-muted">{t("common.devSeedNote")}</p>
-        <p style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-          <Link className="rz-button rz-button-accent" href={`/${locale}/reports`}>
-            {t("admin.navReports")}
-          </Link>
-          <Link className="rz-button rz-button-accent" href={`/${locale}/properties`}>
-            {t("admin.navProperties")}
-          </Link>
-          <Link className="rz-button rz-button-accent" href={`/${locale}/crm`}>
-            {t("admin.navCrm")}
-          </Link>
-        </p>
-        <p className="rz-muted">{t("admin.reportsStubs")}</p>
-      </section>
+      <PageHeader title={t("admin.overviewTitle")} lead={t("admin.overviewLead")} />
+      <p className="rz-muted">{t("common.devSeedNote")}</p>
+      <div className="rz-quick-links">
+        <Link className="rz-quick-link" href={`/${locale}/reports`}>
+          <strong>{t("admin.navReports")}</strong>
+          <span>{t("admin.reportsLead")}</span>
+        </Link>
+        <Link className="rz-quick-link" href={`/${locale}/properties`}>
+          <strong>{t("admin.navProperties")}</strong>
+          <span>{t("admin.propertiesLead")}</span>
+        </Link>
+        <Link className="rz-quick-link" href={`/${locale}/crm`}>
+          <strong>{t("admin.navCrm")}</strong>
+          <span>{t("admin.crmLead")}</span>
+        </Link>
+        <Link className="rz-quick-link" href={`/${locale}/maintenance`}>
+          <strong>{t("admin.navMaintenance")}</strong>
+          <span>{t("admin.maintenanceLead")}</span>
+        </Link>
+        <Link className="rz-quick-link" href={`/${locale}/finance`}>
+          <strong>{t("admin.navFinance")}</strong>
+          <span>{t("admin.financeLead")}</span>
+        </Link>
+      </div>
     </>
   );
 }
