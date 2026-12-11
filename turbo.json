@@ -2,7 +2,8 @@
   "$schema": "https://turbo.build/schema.json",
   "tasks": {
     "generate": {
-      "cache": false
+      "cache": false,
+      "inputs": ["prisma/schema.prisma", "prisma/migrations/**"]
     },
     "build": {
       "dependsOn": ["^build", "generate"],
@@ -12,12 +13,14 @@
       "cache": false,
       "persistent": true
     },
-    "lint": {},
+    "lint": {
+      "dependsOn": ["generate", "^generate"]
+    },
     "typecheck": {
-      "dependsOn": ["generate"]
+      "dependsOn": ["generate", "^generate", "^typecheck"]
     },
     "test": {
-      "dependsOn": ["generate"]
+      "dependsOn": ["generate", "^generate"]
     }
   }
 }
