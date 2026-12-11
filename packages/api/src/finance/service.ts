@@ -175,7 +175,7 @@ export async function createPaymentIntentForInvoice(actor: SessionPayload, input
 
   const prisma = getPrisma();
   return withRlsContext(prisma, actor.userId, async (tx) => {
-    let invoice = await tx.rentInvoice.findFirst({
+    const invoice = await tx.rentInvoice.findFirst({
       where: { id: parsed.data.invoiceId, deletedAt: null },
       include: { property: true },
     });
