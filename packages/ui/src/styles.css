@@ -13,8 +13,8 @@
   --rz-warning: #8a5a12;
   --rz-radius: 12px;
   --rz-shadow: 0 10px 30px rgba(12, 35, 64, 0.06);
-  --rz-font-sans: "Source Sans 3", "Segoe UI", sans-serif;
-  --rz-font-display: "Fraunces", "Source Serif 4", Georgia, serif;
+  --rz-font-sans: var(--font-sans, "Source Sans 3"), "Segoe UI", sans-serif;
+  --rz-font-display: var(--font-display, "Fraunces"), "Source Serif 4", Georgia, serif;
 }
 
 * {
