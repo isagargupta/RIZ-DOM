@@ -70,6 +70,10 @@ Admin staff can register properties, onboard landlords, create ownership records
 
 Staff publish listings with slug URLs. The public catalogue only shows listings with `publishedAt` set on properties in `AVAILABLE` or `MARKETING`. Publishing a listing is not a confirmed rental or tenancy. Public enquiries create CRM leads; optional viewing requests create `ViewingAppointment` rows. Staff track lead status and schedule viewings in the admin CRM console.
 
+## Tenant and landlord portals (Phase 4)
+
+Tenants see linked tenancies (status, rent/deposit amounts as display only), property documents metadata, announcements, and messages to RIZDOM. Landlords keep the Phase 2 portfolio and add documents, announcements, and messages. Staff publish announcements and reply in the admin comms console. Rent payment capture and full maintenance ticketing remain later phases; those portal screens stay honest shells.
+
 ## What remains later
 
-Payment provider integration and the complete maintenance product are later phases. Document rows store metadata and a storage key only; Phase 2 does not upload file bytes.
+Payment provider integration (Phase 5) and the complete maintenance product (Phase 6). Document rows store metadata and a storage key only; portals do not present invented file downloads as production uploads.

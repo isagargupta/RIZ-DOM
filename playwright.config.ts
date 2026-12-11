@@ -38,5 +38,17 @@ export default defineConfig({
         DATABASE_URL: process.env.DATABASE_URL ?? "",
       },
     },
+    {
+      command: "pnpm --filter @rizdom/tenant dev",
+      url: "http://127.0.0.1:3002/pl/login",
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: {
+        AUTH_DEV_SESSIONS: "true",
+        AUTH_SESSION_SECRET: sessionSecret,
+        NODE_ENV: "development",
+        DATABASE_URL: process.env.DATABASE_URL ?? "",
+      },
+    },
   ],
 });

@@ -17,6 +17,8 @@ import {
   Briefcase,
   HardHat,
   ContactRound,
+  Megaphone,
+  MessagesSquare,
 } from "lucide-react";
 
 const ICONS = {
@@ -37,6 +39,8 @@ const ICONS = {
   jobs: Briefcase,
   schedule: CalendarDays,
   crm: ContactRound,
+  announcements: Megaphone,
+  messages: MessagesSquare,
 } as const;
 
 export type NavIcon = keyof typeof ICONS;

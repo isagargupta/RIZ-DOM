@@ -26,9 +26,11 @@ export default async function PortalLayout({
   const prefix = `/${locale}`;
   const nav: NavItem[] = [
     { href: `${prefix}/dashboard`, label: t("tenant.navOverview"), icon: "home" },
+    { href: `${prefix}/documents`, label: t("tenant.navDocuments"), icon: "documents" },
+    { href: `${prefix}/announcements`, label: t("tenant.navAnnouncements"), icon: "announcements" },
+    { href: `${prefix}/messages`, label: t("tenant.navMessages"), icon: "messages" },
     { href: `${prefix}/rent`, label: t("tenant.navRent"), icon: "rent" },
     { href: `${prefix}/maintenance`, label: t("tenant.navMaintenance"), icon: "maintenance" },
-    { href: `${prefix}/documents`, label: t("tenant.navDocuments"), icon: "documents" },
   ];
 
   return (

@@ -15,9 +15,17 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
       />
       <section className="rz-panel">
         <p className="rz-muted">{t("common.devSeedNote")}</p>
-        <Link className="rz-button rz-button-accent" href={`/${locale}/portfolio`}>
-          {t("landlord.navPortfolio")}
-        </Link>
+        <p style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+          <Link className="rz-button rz-button-accent" href={`/${locale}/portfolio`}>
+            {t("landlord.navPortfolio")}
+          </Link>
+          <Link className="rz-button rz-button-accent" href={`/${locale}/documents`}>
+            {t("landlord.navDocuments")}
+          </Link>
+          <Link className="rz-button rz-button-accent" href={`/${locale}/messages`}>
+            {t("landlord.navMessages")}
+          </Link>
+        </p>
       </section>
     </>
   );

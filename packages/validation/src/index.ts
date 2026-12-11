@@ -66,3 +66,12 @@ export {
   type ScheduleViewingInput,
   type UpdateLeadStatusInput,
 } from "./crm";
+
+export {
+  announcementAudienceSchema,
+  createAnnouncementSchema,
+  createPortalMessageSchema,
+  onboardTenantSchema,
+  type CreateAnnouncementInput,
+  type CreatePortalMessageInput,
+} from "./portal";

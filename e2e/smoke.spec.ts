@@ -64,3 +64,16 @@ test("public listings and enquiry create a CRM lead when database is configured"
   await page.getByRole("button", { name: "Wyślij zapytanie" }).click();
   await expect(page.getByRole("status")).toContainText("zapisane w CRM");
 });
+
+test("tenant portal shows seeded tenancy when database is configured", async ({ page }) => {
+  test.skip(!process.env.DATABASE_URL, "DATABASE_URL is required for tenancy persistence");
+  await page.goto("http://127.0.0.1:3002/pl/login");
+  await Promise.all([
+    page.waitForURL(/\/pl\/dashboard/),
+    page.getByRole("button", { name: /Najemca/ }).click(),
+  ]);
+  await expect(page.getByRole("heading", { name: "Twój dom" })).toBeVisible();
+  await expect(page.getByText("[DEV SEED] Mieszkanie testowe")).toBeVisible();
+  await page.getByRole("navigation").getByRole("link", { name: "Dokumenty" }).click();
+  await expect(page.getByText("[DEV SEED] Umowa zarządzania")).toBeVisible();
+});

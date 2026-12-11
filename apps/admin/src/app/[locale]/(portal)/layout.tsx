@@ -28,6 +28,7 @@ export default async function PortalLayout({
     { href: `${prefix}/dashboard`, label: t("admin.navOverview"), icon: "overview" },
     { href: `${prefix}/properties`, label: t("admin.navProperties"), icon: "properties" },
     { href: `${prefix}/crm`, label: t("admin.navCrm"), icon: "crm" },
+    { href: `${prefix}/comms`, label: t("admin.navComms"), icon: "messages" },
     { href: `${prefix}/tenancies`, label: t("admin.navTenancies"), icon: "tenancies" },
     { href: `${prefix}/maintenance`, label: t("admin.navMaintenance"), icon: "maintenance" },
     { href: `${prefix}/finance`, label: t("admin.navFinance"), icon: "finance" },
