@@ -47,3 +47,20 @@ test("landlord portfolio loads owned development property when database is confi
   await expect(page.getByRole("heading", { name: "Portfel" })).toBeVisible();
   await expect(page.getByText("[DEV SEED] Mieszkanie testowe")).toBeVisible();
 });
+
+test("public listings and enquiry create a CRM lead when database is configured", async ({
+  page,
+}) => {
+  test.skip(!process.env.DATABASE_URL, "DATABASE_URL is required for CRM persistence");
+  await page.goto("http://127.0.0.1:3000/pl/properties");
+  await expect(page.getByRole("heading", { name: "Nieruchomości" })).toBeVisible();
+  await expect(page.getByText("[DEV SEED] Mieszkanie testowe — Warszawa")).toBeVisible();
+  await page.goto("http://127.0.0.1:3000/pl/properties/dev-seed-warszawa-m1");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Mieszkanie testowe");
+  await page.getByLabel("Imię i nazwisko").fill("Test Lead");
+  await page.getByLabel("E-mail").fill("test.lead@example.com");
+  await page.getByLabel("Wiadomość").fill("Proszę o kontakt w sprawie oglądania mieszkania.");
+  await page.getByLabel("Poproś o termin oglądania").check();
+  await page.getByRole("button", { name: "Wyślij zapytanie" }).click();
+  await expect(page.getByRole("status")).toContainText("zapisane w CRM");
+});

@@ -16,6 +16,7 @@ import {
   X,
   Briefcase,
   HardHat,
+  ContactRound,
 } from "lucide-react";
 
 const ICONS = {
@@ -35,6 +36,7 @@ const ICONS = {
   contractors: HardHat,
   jobs: Briefcase,
   schedule: CalendarDays,
+  crm: ContactRound,
 } as const;
 
 export type NavIcon = keyof typeof ICONS;

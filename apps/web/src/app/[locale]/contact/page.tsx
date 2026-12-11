@@ -16,11 +16,14 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
           labels={{
             name: t("web.contactName"),
             email: t("web.contactEmail"),
+            phone: t("web.contactPhone"),
             city: t("web.contactCity"),
             message: t("web.contactMessage"),
             submit: t("web.contactSubmit"),
             accepted: t("web.contactAccepted"),
             invalid: t("web.contactInvalid"),
+            requestViewing: t("web.requestViewing"),
+            preferredViewing: t("web.preferredViewing"),
           }}
         />
       </main>

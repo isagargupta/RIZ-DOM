@@ -66,6 +66,10 @@ The worker registers queues for notifications, statements, maintenance escalatio
 
 Admin staff can register properties, onboard landlords, create ownership records, assign managers, update availability, and register document metadata (storage key only). Landlords see owned properties in the portfolio view. APIs live in `@rizdom/api` and persist through Prisma. `withRlsContext` sets `app.current_user_id` for Postgres RLS policies aligned with ownership and management isolation.
 
+## Public website and CRM (Phase 3)
+
+Staff publish listings with slug URLs. The public catalogue only shows listings with `publishedAt` set on properties in `AVAILABLE` or `MARKETING`. Publishing a listing is not a confirmed rental or tenancy. Public enquiries create CRM leads; optional viewing requests create `ViewingAppointment` rows. Staff track lead status and schedule viewings in the admin CRM console.
+
 ## What remains later
 
-Public listing CRM persistence, payment provider integration, and the complete maintenance product are later phases. Document rows store metadata and a storage key only; Phase 2 does not upload file bytes.
+Payment provider integration and the complete maintenance product are later phases. Document rows store metadata and a storage key only; Phase 2 does not upload file bytes.

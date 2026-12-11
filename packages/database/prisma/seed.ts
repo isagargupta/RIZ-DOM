@@ -130,8 +130,17 @@ async function main(): Promise<void> {
         city: "Warszawa",
         country: "PL",
         timezone: "Europe/Warsaw",
-        availability: "ONBOARDING",
-        managementStatus: "ONBOARDING",
+        availability: "MARKETING",
+        managementStatus: "ACTIVE",
+      },
+    });
+  } else {
+    property = await prisma.property.update({
+      where: { id: property.id },
+      data: {
+        availability: "MARKETING",
+        managementStatus: "ACTIVE",
+        deletedAt: null,
       },
     });
   }
@@ -185,8 +194,43 @@ async function main(): Promise<void> {
     });
   }
 
+  const listingSlug = "dev-seed-warszawa-m1";
+  let listing = await prisma.listing.findUnique({ where: { slug: listingSlug } });
+  if (!listing) {
+    listing = await prisma.listing.create({
+      data: {
+        propertyId: property.id,
+        slug: listingSlug,
+        headline: "[DEV SEED] Mieszkanie testowe — Warszawa",
+        summary:
+          "[DEV SEED] Publiczna oferta deweloperska. Publikacja oferty nie oznacza potwierdzonego najmu.",
+        rentAmountMinor: 450000,
+        currency: "PLN",
+        bedrooms: 2,
+        publishedAt: new Date("2026-12-01T10:00:00.000Z"),
+      },
+    });
+  } else {
+    listing = await prisma.listing.update({
+      where: { id: listing.id },
+      data: {
+        propertyId: property.id,
+        headline: "[DEV SEED] Mieszkanie testowe — Warszawa",
+        summary:
+          "[DEV SEED] Publiczna oferta deweloperska. Publikacja oferty nie oznacza potwierdzonego najmu.",
+        rentAmountMinor: 450000,
+        currency: "PLN",
+        bedrooms: 2,
+        publishedAt: new Date("2026-12-01T10:00:00.000Z"),
+        deletedAt: null,
+      },
+    });
+  }
+
   console.log(
-    "[DEV SEED] Development fixtures are loaded. These records are not production data.",
+    "[DEV SEED] Development fixtures are loaded, including published listing",
+    listing.slug,
+    ". These records are not production data.",
   );
 }
 

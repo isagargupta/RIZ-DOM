@@ -28,6 +28,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "maintenance.assign",
     "documents.read",
     "documents.write",
+    "crm.read",
+    "crm.write",
     "reports.read",
     "portal.admin",
   ],
@@ -46,6 +48,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "maintenance.assign",
     "documents.read",
     "documents.write",
+    "crm.read",
+    "crm.write",
     "portal.admin",
   ],
   FINANCE_MANAGER: [
@@ -70,6 +74,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "support.read",
     "support.write",
     "documents.read",
+    "crm.read",
+    "crm.write",
     "portal.admin",
   ],
   SALES_AGENT: [
