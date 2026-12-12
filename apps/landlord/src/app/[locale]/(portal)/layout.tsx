@@ -36,6 +36,7 @@ export default async function PortalLayout({
     { href: `${prefix}/messages`, label: t("landlord.navMessages"), icon: "messages" },
     { href: `${prefix}/income`, label: t("landlord.navIncome"), icon: "income" },
     { href: `${prefix}/statements`, label: t("landlord.navStatements"), icon: "statements" },
+    { href: `${prefix}/maintenance`, label: t("landlord.navMaintenance"), icon: "maintenance" },
     { href: `${prefix}/approvals`, label: t("landlord.navApprovals"), icon: "approvals" },
   ];
 
