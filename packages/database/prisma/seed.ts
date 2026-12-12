@@ -476,6 +476,34 @@ async function main(): Promise<void> {
     }
   }
 
+  const notifKey = rentInvoiceId
+    ? `rent_due:${rentInvoiceId}:2026-12-11:${IDS.tenant}`
+    : `generic:dev-seed:${IDS.tenant}`;
+  let notification = await prisma.notification.findUnique({
+    where: { idempotencyKey: notifKey },
+  });
+  if (!notification) {
+    notification = await prisma.notification.create({
+      data: {
+        userId: IDS.tenant,
+        channel: "EMAIL",
+        eventType: rentInvoiceId ? "RENT_DUE" : "GENERIC",
+        locale: "pl",
+        subject: "[DEV SEED] Termin czynszu — Mieszkanie testowe",
+        body: "[DEV SEED] Przypomnienie deweloperskie. Nie jest to potwierdzenie płatności.",
+        status: "PENDING",
+        idempotencyKey: notifKey,
+        relatedEntityType: rentInvoiceId ? "RentInvoice" : null,
+        relatedEntityId: rentInvoiceId,
+        payload: {
+          propertyName: "[DEV SEED] Mieszkanie testowe",
+          amountLabel: "4500.00 PLN",
+          dueAt: "2026-12-07T00:00:00.000Z",
+        },
+      },
+    });
+  }
+
   console.log(
     "[DEV SEED] Development fixtures are loaded, including published listing",
     listing.slug,
@@ -483,8 +511,10 @@ async function main(): Promise<void> {
     tenancy?.id ?? "none",
     "rent invoice",
     rentInvoiceId ?? "none",
-    "and maintenance ticket",
+    "maintenance ticket",
     ticketId ?? "none",
+    "and notification",
+    notification.id,
     ". These records are not production data.",
   );
 }

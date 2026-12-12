@@ -2,6 +2,7 @@ import { Queue, Worker } from "bullmq";
 import IORedis from "ioredis";
 import { loadServerEnv } from "@rizdom/config";
 import { createLogger } from "@rizdom/logger";
+import { handleQueueJob } from "./handlers";
 import { QUEUE_NAMES } from "./queues";
 
 const log = createLogger({ service: "worker" });
@@ -19,10 +20,7 @@ async function main(): Promise<void> {
     new Queue(name, { connection });
     new Worker(
       name,
-      async (job) => {
-        log.info("job received", { queue: name, jobId: job.id, name: job.name });
-        return { accepted: true, processed: false, reason: "handler-not-implemented" };
-      },
+      async (job) => handleQueueJob(name, job),
       { connection },
     );
   }

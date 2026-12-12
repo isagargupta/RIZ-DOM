@@ -230,6 +230,8 @@ model User {
   maintenanceReported   MaintenanceTicket[]            @relation("MaintenanceReporter")
   maintenanceTimeline   MaintenanceTimelineEvent[]     @relation("MaintenanceTimelineActor")
   maintenanceEscalations MaintenanceEscalation[]       @relation("MaintenanceEscalationActor")
+  notifications         Notification[]
+  notificationPreferences NotificationPreference[]
 
   @@index([status])
   @@index([deletedAt])
@@ -829,15 +831,95 @@ model PortalMessage {
   @@index([parentId])
 }
 
+enum NotificationChannel {
+  EMAIL
+  SMS
+  WHATSAPP
+  PUSH
+  IN_APP
+}
+
+enum NotificationEventType {
+  RENT_DUE
+  RENT_OVERDUE
+  LEASE_EXPIRY_SOON
+  MAINTENANCE_EMERGENCY
+  LANDLORD_STATEMENT_READY
+  LANDLORD_STATEMENT_MONTH_END
+  GENERIC
+}
+
+enum NotificationStatus {
+  PENDING
+  QUEUED
+  SENDING
+  SENT
+  FAILED
+  SKIPPED
+  CANCELLED
+}
+
+/// Per-user channel preferences. Missing row = channel enabled for that event (opt-out model).
+model NotificationPreference {
+  id        String                 @id @default(uuid()) @db.Uuid
+  userId    String                 @db.Uuid
+  channel   NotificationChannel
+  eventType NotificationEventType
+  enabled   Boolean                @default(true)
+  createdAt DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime               @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, channel, eventType])
+  @@index([userId])
+}
+
+/// Outbox / history. idempotencyKey prevents duplicate sends for the same logical event.
 model Notification {
-  id        String    @id @default(uuid()) @db.Uuid
-  userId    String    @db.Uuid
-  channel   String
-  subject   String
-  sentAt    DateTime? @db.Timestamptz(3)
-  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  id               String                 @id @default(uuid()) @db.Uuid
+  userId           String                 @db.Uuid
+  channel          NotificationChannel    @default(EMAIL)
+  eventType        NotificationEventType  @default(GENERIC)
+  locale           String                 @default("pl")
+  subject          String
+  body             String
+  status           NotificationStatus     @default(PENDING)
+  /// Stable key for dedupe, e.g. rent_due:{invoiceId}:{yyyy-mm-dd}
+  idempotencyKey   String                 @unique
+  relatedEntityType String?
+  relatedEntityId  String?
+  payload          Json?
+  queueJobId       String?
+  scheduledAt      DateTime?              @db.Timestamptz(3)
+  sentAt           DateTime?              @db.Timestamptz(3)
+  lastError        String?
+  createdAt        DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime               @updatedAt @db.Timestamptz(3)
+
+  user     User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attempts NotificationDeliveryAttempt[]
 
   @@index([userId, createdAt])
+  @@index([status, scheduledAt])
+  @@index([eventType, createdAt])
+  @@index([relatedEntityType, relatedEntityId])
+}
+
+model NotificationDeliveryAttempt {
+  id             String             @id @default(uuid()) @db.Uuid
+  notificationId String             @db.Uuid
+  attemptNumber  Int
+  status         NotificationStatus
+  provider       String
+  providerRef    String?
+  error          String?
+  createdAt      DateTime           @default(now()) @db.Timestamptz(3)
+
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@unique([notificationId, attemptNumber])
+  @@index([notificationId, createdAt])
 }
 
 model AuditLog {

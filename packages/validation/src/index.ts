@@ -122,3 +122,15 @@ export {
   type TriageTicketInput,
   type UpdateJobScheduleInput,
 } from "./maintenance";
+
+export {
+  enqueueNotificationSchema,
+  notificationChannelSchema,
+  notificationEventTypeSchema,
+  notificationStatusSchema,
+  scanAutomationSchema,
+  updateNotificationPreferenceSchema,
+  type EnqueueNotificationInput,
+  type ScanAutomationInput,
+  type UpdateNotificationPreferenceInput,
+} from "./notifications";

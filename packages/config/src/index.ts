@@ -32,6 +32,9 @@ export const serverEnvSchema = z.object({
   PAYU_POS_ID: optionalString,
   PAYU_CLIENT_SECRET: optionalString,
   STRIPE_SECRET_KEY: optionalString,
+  /** Optional SMTP. Without credentials email notifications use MOCK_EMAIL (honest mock send). */
+  SMTP_URL: optionalString,
+  SMTP_HOST: optionalString,
 });
 
 export const publicEnvSchema = z.object({
