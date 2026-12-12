@@ -31,7 +31,7 @@ export default async function PortalLayout({
     { href: `${prefix}/messages`, label: t("tenant.navMessages"), icon: "messages" },
     { href: `${prefix}/rent`, label: t("tenant.navRent"), icon: "rent" },
     { href: `${prefix}/maintenance`, label: t("tenant.navMaintenance"), icon: "maintenance" },
-    { href: `${prefix}/notifications`, label: t("tenant.navNotifications"), icon: "announcements" },
+    { href: `${prefix}/notifications`, label: t("tenant.navNotifications"), icon: "notifications" },
   ];
 
   return (
@@ -43,8 +43,8 @@ export default async function PortalLayout({
       closeMenuLabel={t("common.closeMenu")}
       nav={nav}
       topbar={
-        <div style={{ display: "flex", gap: 12, alignItems: "center", marginLeft: "auto" }}>
-          <span>
+        <div className="rz-topbar-actions">
+          <span className="rz-session-chip">
             {t("common.sessionActive")} {session.displayName}
           </span>
           <LocaleSwitcher

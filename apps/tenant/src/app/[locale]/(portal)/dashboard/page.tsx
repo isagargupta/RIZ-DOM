@@ -1,6 +1,6 @@
+import Link from "next/link";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PageHeader } from "@rizdom/ui";
-import Link from "next/link";
 import { TenancyPanel } from "@/components/tenancy-panel";
 
 export default async function DashboardPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -9,11 +9,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
   const t = await getTranslations();
   return (
     <>
-      <PageHeader
-        eyebrow={t("common.phaseBadge")}
-        title={t("tenant.overviewTitle")}
-        lead={t("tenant.overviewLead")}
-      />
+      <PageHeader title={t("tenant.overviewTitle")} lead={t("tenant.overviewLead")} />
       <TenancyPanel
         locale={locale}
         labels={{
@@ -28,14 +24,24 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
           rentNote: t("tenant.rentDisplayNote"),
         }}
       />
-      <p style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 16 }}>
-        <Link className="rz-button rz-button-accent" href={`/${locale}/announcements`}>
-          {t("tenant.navAnnouncements")}
+      <div className="rz-quick-links">
+        <Link className="rz-quick-link" href={`/${locale}/rent`}>
+          <strong>{t("tenant.navRent")}</strong>
+          <span>{t("tenant.rentLead")}</span>
         </Link>
-        <Link className="rz-button rz-button-accent" href={`/${locale}/messages`}>
-          {t("tenant.navMessages")}
+        <Link className="rz-quick-link" href={`/${locale}/maintenance`}>
+          <strong>{t("tenant.navMaintenance")}</strong>
+          <span>{t("tenant.maintenanceLead")}</span>
         </Link>
-      </p>
+        <Link className="rz-quick-link" href={`/${locale}/announcements`}>
+          <strong>{t("tenant.navAnnouncements")}</strong>
+          <span>{t("tenant.announcementsLead")}</span>
+        </Link>
+        <Link className="rz-quick-link" href={`/${locale}/messages`}>
+          <strong>{t("tenant.navMessages")}</strong>
+          <span>{t("tenant.messagesLead")}</span>
+        </Link>
+      </div>
     </>
   );
 }

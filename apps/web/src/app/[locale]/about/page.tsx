@@ -1,17 +1,18 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { PageHeader } from "@rizdom/ui";
-import { PublicHeader } from "@/components/public-header";
+import { PublicPage } from "@/components/public-page";
 
 export default async function AboutPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations();
   return (
-    <>
-      <PublicHeader locale={locale} />
-      <main className="rz-hero">
-        <PageHeader title={t("web.aboutTitle")} lead={t("web.aboutBody")} />
-      </main>
-    </>
+    <PublicPage locale={locale} title={t("web.aboutTitle")} lead={t("web.aboutBody")}>
+      <div className="rz-prose-block">
+        <h2>{t("web.aboutMissionTitle")}</h2>
+        <p>{t("web.aboutMissionBody")}</p>
+        <h2>{t("web.aboutPolandTitle")}</h2>
+        <p>{t("web.aboutPolandBody")}</p>
+      </div>
+    </PublicPage>
   );
 }

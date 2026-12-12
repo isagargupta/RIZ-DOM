@@ -19,6 +19,7 @@ export default async function LoginPage({
   return (
     <div className="rz-auth">
       <section className="rz-panel rz-auth-card">
+        <p className="rz-auth-brand">{t("common.brand")}</p>
         <LocaleSwitcher
           locale={locale}
           label={t("common.language")}
@@ -38,6 +39,7 @@ export default async function LoginPage({
               locale={locale}
               homePath={`/${locale}/dashboard`}
               continueLabel={t("common.continueAs")}
+              failedLabel={t("common.signInFailed")}
               roles={[
                 { role: "SUPER_ADMIN", label: t("roles.SUPER_ADMIN") },
                 { role: "ADMIN", label: t("roles.ADMIN") },

@@ -8,8 +8,8 @@ export default function ErrorPage({ reset }: { error: Error; reset: () => void }
     <div className="rz-auth">
       <section className="rz-panel rz-auth-card">
         <h1 className="rz-page-title">{t("errorTitle")}</h1>
-        <p>{t("errorBody")}</p>
-        <button type="button" className="rz-button rz-button-primary" onClick={reset}>
+        <p className="rz-lead">{t("errorBody")}</p>
+        <button type="button" className="rz-button rz-button-accent" onClick={reset}>
           {t("home")}
         </button>
       </section>

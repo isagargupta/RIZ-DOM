@@ -1,6 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { PageHeader } from "@rizdom/ui";
-import { PublicHeader } from "@/components/public-header";
+import { PublicPage } from "@/components/public-page";
 import { EnquiryForm } from "@/components/enquiry-form";
 
 export default async function ContactPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -8,10 +7,8 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
   setRequestLocale(locale);
   const t = await getTranslations();
   return (
-    <>
-      <PublicHeader locale={locale} />
-      <main className="rz-hero">
-        <PageHeader title={t("web.contactTitle")} lead={t("web.contactLead")} />
+    <PublicPage locale={locale} title={t("web.contactTitle")} lead={t("web.contactLead")}>
+      <div className="rz-form-layout">
         <EnquiryForm
           labels={{
             name: t("web.contactName"),
@@ -26,7 +23,10 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
             preferredViewing: t("web.preferredViewing"),
           }}
         />
-      </main>
-    </>
+        <aside className="rz-form-aside">
+          <p>{t("web.contactAside")}</p>
+        </aside>
+      </div>
+    </PublicPage>
   );
 }

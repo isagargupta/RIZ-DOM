@@ -22,7 +22,9 @@ export function EnquiryForm({
   };
 }) {
   const [status, setStatus] = useState<string | null>(null);
+  const [ok, setOk] = useState(false);
   const [pending, setPending] = useState(false);
+  const [wantViewing, setWantViewing] = useState(false);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,17 +41,22 @@ export function EnquiryForm({
         city: form.get("city") || undefined,
         message: form.get("message"),
         listingSlug,
-        requestViewing: form.get("requestViewing") === "on",
-        preferredViewingAt: preferred ? new Date(preferred).toISOString() : undefined,
+        requestViewing: wantViewing,
+        preferredViewingAt:
+          wantViewing && preferred ? new Date(preferred).toISOString() : undefined,
       }),
     });
     setPending(false);
+    setOk(response.ok);
     setStatus(response.ok ? labels.accepted : labels.invalid);
-    if (response.ok) event.currentTarget.reset();
+    if (response.ok) {
+      event.currentTarget.reset();
+      setWantViewing(false);
+    }
   }
 
   return (
-    <form onSubmit={onSubmit} className="rz-panel">
+    <form onSubmit={onSubmit} className="rz-form-card">
       <div className="rz-field">
         <label className="rz-label" htmlFor="name">
           {labels.name}
@@ -80,20 +87,36 @@ export function EnquiryForm({
         </label>
         <textarea className="rz-textarea" id="message" name="message" rows={5} required />
       </div>
-      <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
-        <input type="checkbox" name="requestViewing" />
+      <label className="rz-check-row">
+        <input
+          type="checkbox"
+          name="requestViewing"
+          checked={wantViewing}
+          onChange={(event) => setWantViewing(event.target.checked)}
+        />
         {labels.requestViewing}
       </label>
-      <div className="rz-field">
-        <label className="rz-label" htmlFor="preferredViewingAt">
-          {labels.preferredViewing}
-        </label>
-        <input className="rz-input" id="preferredViewingAt" name="preferredViewingAt" type="datetime-local" />
-      </div>
+      {wantViewing ? (
+        <div className="rz-field">
+          <label className="rz-label" htmlFor="preferredViewingAt">
+            {labels.preferredViewing}
+          </label>
+          <input
+            className="rz-input"
+            id="preferredViewingAt"
+            name="preferredViewingAt"
+            type="datetime-local"
+          />
+        </div>
+      ) : null}
       <Button type="submit" variant="accent" disabled={pending}>
         {labels.submit}
       </Button>
-      {status ? <p role="status">{status}</p> : null}
+      {status ? (
+        <p className="rz-status" data-tone={ok ? undefined : "danger"} role="status">
+          {status}
+        </p>
+      ) : null}
     </form>
   );
 }
