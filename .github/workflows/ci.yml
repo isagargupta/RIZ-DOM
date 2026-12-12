@@ -43,6 +43,8 @@ jobs:
       - run: pnpm --filter @rizdom/database exec prisma migrate deploy
       - run: pnpm db:seed
       - run: pnpm lint
+      # Ensure Prisma client exists before any package typechecks (apps follow workspace .ts sources).
+      - run: pnpm db:generate
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build

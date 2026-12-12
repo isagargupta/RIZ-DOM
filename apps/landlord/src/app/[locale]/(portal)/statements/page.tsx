@@ -1,5 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { EmptyState, PageHeader } from "@rizdom/ui";
+import { PageHeader } from "@rizdom/ui";
+import { StatementsPanel } from "@/components/statements-panel";
 
 export default async function StatementsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -8,7 +9,15 @@ export default async function StatementsPage({ params }: { params: Promise<{ loc
   return (
     <>
       <PageHeader title={t("landlord.statementsTitle")} lead={t("landlord.statementsLead")} />
-      <EmptyState title={t("common.emptyTitle")} body={t("common.emptyBody")} />
+      <StatementsPanel
+        locale={locale}
+        labels={{
+          refresh: t("common.refresh"),
+          dbUnavailable: t("common.dbUnavailable"),
+          noStatements: t("landlord.noStatements"),
+          net: t("landlord.incomeNet"),
+        }}
+      />
     </>
   );
 }

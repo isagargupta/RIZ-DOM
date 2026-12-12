@@ -285,11 +285,78 @@ async function main(): Promise<void> {
     });
   }
 
+  const ledgerKinds = [
+    { kind: "RENT_COLLECTION" as const, name: "Rent collection (PLN)" },
+    { kind: "COMPANY_REVENUE" as const, name: "RIZDOM company revenue (PLN)" },
+    { kind: "LANDLORD_PAYABLE" as const, name: "Landlord payable (PLN)" },
+    { kind: "DEPOSIT_LIABILITY" as const, name: "Deposit liability (PLN)" },
+    { kind: "EXPENSE" as const, name: "Property expenses (PLN)" },
+  ];
+  for (const account of ledgerKinds) {
+    const existing = await prisma.ledgerAccount.findFirst({
+      where: { kind: account.kind, currency: "PLN", name: account.name },
+    });
+    if (!existing) {
+      await prisma.ledgerAccount.create({
+        data: { kind: account.kind, currency: "PLN", name: account.name },
+      });
+    }
+  }
+
+  let rentInvoiceId: string | undefined;
+  if (tenancy) {
+    let invoice = await prisma.rentInvoice.findFirst({
+      where: {
+        tenancyId: tenancy.id,
+        periodStart: new Date("2026-12-01"),
+        periodEnd: new Date("2026-12-31"),
+      },
+    });
+    if (!invoice) {
+      invoice = await prisma.rentInvoice.create({
+        data: {
+          tenancyId: tenancy.id,
+          propertyId: property.id,
+          periodStart: new Date("2026-12-01"),
+          periodEnd: new Date("2026-12-31"),
+          amountMinor: tenancy.rentAmountMinor,
+          currency: tenancy.currency,
+          status: "ISSUED",
+          dueAt: new Date("2026-12-07T00:00:00.000Z"),
+          issuedAt: new Date("2026-12-01T08:00:00.000Z"),
+        },
+      });
+    }
+    rentInvoiceId = invoice.id;
+
+    const fee = await prisma.managementFeeCharge.findFirst({
+      where: {
+        propertyId: property.id,
+        description: "[DEV SEED] Opłata za zarządzanie — grudzień",
+      },
+    });
+    if (!fee) {
+      await prisma.managementFeeCharge.create({
+        data: {
+          propertyId: property.id,
+          landlordProfileId: landlord.landlordProfile?.id,
+          periodStart: new Date("2026-12-01"),
+          periodEnd: new Date("2026-12-31"),
+          amountMinor: 45000,
+          currency: "PLN",
+          description: "[DEV SEED] Opłata za zarządzanie — grudzień",
+        },
+      });
+    }
+  }
+
   console.log(
     "[DEV SEED] Development fixtures are loaded, including published listing",
     listing.slug,
-    "and tenant tenancy",
+    "tenant tenancy",
     tenancy?.id ?? "none",
+    "and rent invoice",
+    rentInvoiceId ?? "none",
     ". These records are not production data.",
   );
 }
