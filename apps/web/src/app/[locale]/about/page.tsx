@@ -12,6 +12,8 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
         <p>{t("web.aboutMissionBody")}</p>
         <h2>{t("web.aboutPolandTitle")}</h2>
         <p>{t("web.aboutPolandBody")}</p>
+        <h2>{t("web.aboutOpsTitle")}</h2>
+        <p>{t("web.aboutOpsBody")}</p>
       </div>
     </PublicPage>
   );

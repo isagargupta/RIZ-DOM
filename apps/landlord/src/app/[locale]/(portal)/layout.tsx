@@ -27,6 +27,7 @@ export default async function PortalLayout({
   const nav: NavItem[] = [
     { href: `${prefix}/dashboard`, label: t("landlord.navOverview"), icon: "overview" },
     { href: `${prefix}/portfolio`, label: t("landlord.navPortfolio"), icon: "portfolio" },
+    { href: `${prefix}/ops`, label: t("web.opsTitle"), icon: "documents" },
     { href: `${prefix}/documents`, label: t("landlord.navDocuments"), icon: "documents" },
     {
       href: `${prefix}/announcements`,

@@ -232,6 +232,7 @@ model User {
   maintenanceEscalations MaintenanceEscalation[]       @relation("MaintenanceEscalationActor")
   notifications         Notification[]
   notificationPreferences NotificationPreference[]
+  inspectionsCreated    Inspection[]               @relation("InspectionCreator")
 
   @@index([status])
   @@index([deletedAt])
@@ -329,22 +330,29 @@ model Property {
   timezone         String
   availability     PropertyAvailability @default(DRAFT)
   managementStatus ManagementStatus     @default(PROSPECT)
+  /// Short public-facing description for marketing surfaces.
+  description      String?
+  yearBuilt        Int?
   createdAt        DateTime             @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime             @updatedAt @db.Timestamptz(3)
   deletedAt        DateTime?            @db.Timestamptz(3)
 
-  ownerships   PropertyOwnership[]
-  management   PropertyManagementAssignment[]
-  units        PropertyUnit[]
-  tenancies    Tenancy[]
-  tickets       MaintenanceTicket[]
-  documents     Document[]
-  listings      Listing[]
-  announcements Announcement[]
+  ownerships     PropertyOwnership[]
+  management     PropertyManagementAssignment[]
+  units          PropertyUnit[]
+  tenancies      Tenancy[]
+  tickets        MaintenanceTicket[]
+  documents      Document[]
+  listings       Listing[]
+  announcements  Announcement[]
   portalMessages PortalMessage[]
-  rentInvoices  RentInvoice[]
-  feeCharges    ManagementFeeCharge[]
-  expenses      PropertyExpense[]
+  rentInvoices   RentInvoice[]
+  feeCharges     ManagementFeeCharge[]
+  expenses       PropertyExpense[]
+  media          PropertyMedia[]
+  amenities      PropertyAmenity[]
+  inspections    Inspection[]
+  utilityMeters  UtilityMeter[]
 
   @@index([city, country])
   @@index([country, city, managementStatus])
@@ -354,15 +362,21 @@ model Property {
 }
 
 model PropertyUnit {
-  id         String    @id @default(uuid()) @db.Uuid
-  propertyId String    @db.Uuid
-  label      String
-  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
-  deletedAt  DateTime? @db.Timestamptz(3)
+  id           String    @id @default(uuid()) @db.Uuid
+  propertyId   String    @db.Uuid
+  label        String
+  bedrooms     Int?
+  bathrooms    Int?
+  /// Floor area in square metres (whole metres).
+  areaSqm      Int?
+  floorLabel   String?
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt    DateTime? @db.Timestamptz(3)
 
-  property  Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  tenancies Tenancy[]
+  property      Property       @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  tenancies     Tenancy[]
+  utilityMeters UtilityMeter[]
 
   @@unique([propertyId, label])
 }
@@ -426,6 +440,8 @@ model Tenancy {
   tickets  MaintenanceTicket[]
   portalMessages PortalMessage[]
   rentInvoices RentInvoice[]
+  inspections Inspection[]
+  depositEvents DepositLedgerEvent[]
 
   @@index([propertyId, status])
   @@index([status, endsOn])
@@ -729,9 +745,13 @@ model Listing {
   slug            String       @unique
   headline        String
   summary         String
+  body            String?
   rentAmountMinor Int
   currency        CurrencyCode @default(PLN)
   bedrooms        Int?
+  bathrooms       Int?
+  areaSqm         Int?
+  furnished       Boolean      @default(false)
   publishedAt     DateTime?    @db.Timestamptz(3)
   createdAt       DateTime     @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime     @updatedAt @db.Timestamptz(3)
@@ -740,6 +760,7 @@ model Listing {
   property Property             @relation(fields: [propertyId], references: [id])
   leads    Lead[]
   viewings ViewingAppointment[]
+  media    PropertyMedia[]
 
   @@index([propertyId])
   @@index([publishedAt])
@@ -940,4 +961,179 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@index([createdAt])
+}
+
+enum AmenityKind {
+  ELEVATOR
+  BALCONY
+  PARKING
+  FURNISHED
+  WASHER
+  DISHWASHER
+  AIR_CONDITIONING
+  INTERNET
+  PETS_ALLOWED
+  STORAGE
+  GARDEN
+  OTHER
+}
+
+enum MediaKind {
+  PHOTO
+  FLOORPLAN
+  OTHER
+}
+
+enum InspectionKind {
+  CHECK_IN
+  CHECK_OUT
+  ROUTINE
+  SPECIAL
+}
+
+enum InspectionStatus {
+  DRAFT
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum UtilityKind {
+  ELECTRICITY
+  GAS
+  WATER
+  HEATING
+  INTERNET
+  OTHER
+}
+
+enum DepositLedgerEventKind {
+  HELD
+  PARTIAL_RELEASE
+  FULL_RELEASE
+  DEDUCTION
+  ADJUSTMENT
+}
+
+/// Media metadata only. Storage keys are not public CDN URLs until a real bucket is wired.
+model PropertyMedia {
+  id         String    @id @default(uuid()) @db.Uuid
+  propertyId String    @db.Uuid
+  listingId  String?   @db.Uuid
+  kind       MediaKind @default(PHOTO)
+  storageKey String
+  altText    String?
+  sortOrder  Int       @default(0)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt  DateTime? @db.Timestamptz(3)
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  listing  Listing? @relation(fields: [listingId], references: [id], onDelete: SetNull)
+
+  @@index([propertyId, sortOrder])
+  @@index([listingId])
+}
+
+model PropertyAmenity {
+  id         String      @id @default(uuid()) @db.Uuid
+  propertyId String      @db.Uuid
+  kind       AmenityKind
+  /// Extra label when kind is OTHER; empty for standard kinds.
+  label      String      @default("")
+  createdAt  DateTime    @default(now()) @db.Timestamptz(3)
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([propertyId, kind, label])
+  @@index([propertyId])
+}
+
+model Inspection {
+  id              String           @id @default(uuid()) @db.Uuid
+  propertyId      String           @db.Uuid
+  tenancyId       String?          @db.Uuid
+  kind            InspectionKind
+  status          InspectionStatus @default(DRAFT)
+  scheduledAt     DateTime?        @db.Timestamptz(3)
+  completedAt     DateTime?        @db.Timestamptz(3)
+  notes           String?
+  createdByUserId String?          @db.Uuid
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
+  deletedAt       DateTime?        @db.Timestamptz(3)
+
+  property  Property         @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  tenancy   Tenancy?         @relation(fields: [tenancyId], references: [id], onDelete: SetNull)
+  createdBy User?            @relation("InspectionCreator", fields: [createdByUserId], references: [id])
+  items     InspectionItem[]
+
+  @@index([propertyId, status])
+  @@index([tenancyId])
+  @@index([scheduledAt])
+}
+
+model InspectionItem {
+  id           String   @id @default(uuid()) @db.Uuid
+  inspectionId String   @db.Uuid
+  area         String
+  condition    String
+  notes        String?
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  inspection Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+
+  @@index([inspectionId, sortOrder])
+}
+
+model UtilityMeter {
+  id            String      @id @default(uuid()) @db.Uuid
+  propertyId    String      @db.Uuid
+  unitId        String?     @db.Uuid
+  kind          UtilityKind
+  label         String
+  unitOfMeasure String      @default("kWh")
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @db.Timestamptz(3)
+  deletedAt     DateTime?   @db.Timestamptz(3)
+
+  property Property       @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unit     PropertyUnit?  @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  readings MeterReading[]
+
+  @@index([propertyId, kind])
+  @@index([unitId])
+}
+
+model MeterReading {
+  id           String   @id @default(uuid()) @db.Uuid
+  meterId      String   @db.Uuid
+  /// Reading value stored as integer milli-units (e.g. 12345 = 12.345).
+  valueMilli   Int
+  readAt       DateTime @db.Timestamptz(3)
+  notes        String?
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  meter UtilityMeter @relation(fields: [meterId], references: [id], onDelete: Cascade)
+
+  @@index([meterId, readAt])
+}
+
+/// Deposit movements remain separate from rent collection and company revenue.
+model DepositLedgerEvent {
+  id          String                 @id @default(uuid()) @db.Uuid
+  tenancyId   String                 @db.Uuid
+  kind        DepositLedgerEventKind
+  amountMinor Int
+  currency    CurrencyCode           @default(PLN)
+  occurredAt  DateTime               @db.Timestamptz(3)
+  notes       String?
+  createdAt   DateTime               @default(now()) @db.Timestamptz(3)
+
+  tenancy Tenancy @relation(fields: [tenancyId], references: [id], onDelete: Cascade)
+
+  @@index([tenancyId, occurredAt])
+  @@index([kind])
 }
