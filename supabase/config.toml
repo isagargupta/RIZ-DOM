@@ -1,0 +1,33 @@
+# Local Supabase configuration for RIZDOM.
+# Auth and storage are provisioned here when a Supabase project is used.
+# The service role key stays on the server. Never expose it to browsers.
+
+project_id = "rizdom"
+
+[api]
+enabled = true
+port = 54321
+
+[db]
+port = 54322
+major_version = 16
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = [
+  "http://localhost:3000",
+  "http://localhost:3001",
+  "http://localhost:3002",
+  "http://localhost:3003",
+  "http://localhost:3004"
+]
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = true
+
+[storage]
+enabled = true
+file_size_limit = "20MiB"

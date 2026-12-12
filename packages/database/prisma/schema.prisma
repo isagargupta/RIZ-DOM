@@ -1,0 +1,587 @@
+// RIZDOM initial schema.
+// UUID primary keys. Money is integer minor units plus an explicit currency.
+// Timestamps are stored in UTC. Soft deletes use deletedAt where records must remain recoverable.
+// Ownership is modelled separately from management.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  OPERATIONS_MANAGER
+  PROPERTY_MANAGER
+  FINANCE_MANAGER
+  CUSTOMER_SUPPORT
+  SALES_AGENT
+  LANDLORD
+  TENANT
+  CONTRACTOR
+}
+
+enum UserStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+  DISABLED
+}
+
+enum CurrencyCode {
+  PLN
+  EUR
+  USD
+  GBP
+}
+
+enum PropertyAvailability {
+  DRAFT
+  ONBOARDING
+  AVAILABLE
+  MARKETING
+  RESERVED
+  OCCUPIED
+  MAINTENANCE_HOLD
+  OFF_MARKET
+  ARCHIVED
+}
+
+enum ManagementStatus {
+  PROSPECT
+  ONBOARDING
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+enum TenancyStatus {
+  DRAFT
+  PENDING_SIGNATURE
+  PENDING_ACTIVATION
+  ACTIVE
+  NOTICE_GIVEN
+  ENDED
+  CANCELLED
+}
+
+enum MaintenanceStatus {
+  DRAFT
+  OPEN
+  TRIAGED
+  ASSIGNED
+  IN_PROGRESS
+  AWAITING_TENANT_CONFIRMATION
+  COMPLETED
+  CANCELLED
+}
+
+enum MaintenancePriority {
+  LOW
+  NORMAL
+  HIGH
+  EMERGENCY
+}
+
+enum LedgerAccountKind {
+  RENT_COLLECTION
+  COMPANY_REVENUE
+  LANDLORD_PAYABLE
+  DEPOSIT_LIABILITY
+  EXPENSE
+}
+
+enum LedgerEntryStatus {
+  POSTED
+  REVERSED
+}
+
+enum DocumentKind {
+  LEASE
+  IDENTITY
+  STATEMENT
+  INVOICE
+  INSPECTION
+  OTHER
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  VIEWING_SCHEDULED
+  QUALIFIED
+  LOST
+  CONVERTED
+}
+
+enum ViewingStatus {
+  REQUESTED
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum AnnouncementAudience {
+  ALL_PORTALS
+  LANDLORDS
+  TENANTS
+  PROPERTY
+}
+
+enum PortalMessageAuthorKind {
+  LANDLORD
+  TENANT
+  STAFF
+}
+
+model User {
+  id             String     @id @default(uuid()) @db.Uuid
+  email          String     @unique
+  supabaseUserId String?    @unique
+  displayName    String
+  locale         String     @default("pl")
+  status         UserStatus @default(INVITED)
+  createdAt      DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @db.Timestamptz(3)
+  deletedAt      DateTime?  @db.Timestamptz(3)
+
+  roles                 RoleAssignment[]
+  landlordProfile       LandlordProfile?
+  tenantProfile         TenantProfile?
+  contractorProfile     ContractorProfile?
+  staffProfile          StaffProfile?
+  managedProperties     PropertyManagementAssignment[]
+  auditEvents           AuditLog[]                     @relation("AuditActor")
+  uploadedDocuments     Document[]                     @relation("DocumentUploader")
+  announcementsAuthored Announcement[]                 @relation("AnnouncementAuthor")
+  portalMessages        PortalMessage[]                @relation("PortalMessageAuthor")
+
+  @@index([status])
+  @@index([deletedAt])
+}
+
+model RoleAssignment {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  role      Role
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role])
+  @@index([role])
+}
+
+model Permission {
+  id          String @id @default(uuid()) @db.Uuid
+  code        String @unique
+  description String
+
+  roles RolePermission[]
+}
+
+model RolePermission {
+  id           String @id @default(uuid()) @db.Uuid
+  role         Role
+  permissionId String @db.Uuid
+
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([role, permissionId])
+}
+
+model LandlordProfile {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @unique @db.Uuid
+  legalName   String
+  taxId       String?
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt   DateTime? @db.Timestamptz(3)
+
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ownerships PropertyOwnership[]
+}
+
+model TenantProfile {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @unique @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenancies TenancyTenant[]
+}
+
+model ContractorProfile {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @unique @db.Uuid
+  companyName String
+  trade       String?
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt   DateTime? @db.Timestamptz(3)
+
+  user User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobs MaintenanceJob[]
+}
+
+model StaffProfile {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @unique @db.Uuid
+  employeeCode String    @unique
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt    DateTime? @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Property {
+  id               String               @id @default(uuid()) @db.Uuid
+  name             String
+  addressLine1     String
+  addressLine2     String?
+  postalCode       String?
+  city             String
+  country          String               @db.Char(2)
+  timezone         String
+  availability     PropertyAvailability @default(DRAFT)
+  managementStatus ManagementStatus     @default(PROSPECT)
+  createdAt        DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime             @updatedAt @db.Timestamptz(3)
+  deletedAt        DateTime?            @db.Timestamptz(3)
+
+  ownerships   PropertyOwnership[]
+  management   PropertyManagementAssignment[]
+  units        PropertyUnit[]
+  tenancies    Tenancy[]
+  tickets       MaintenanceTicket[]
+  documents     Document[]
+  listings      Listing[]
+  announcements Announcement[]
+  portalMessages PortalMessage[]
+
+  @@index([city, country])
+  @@index([availability])
+  @@index([managementStatus])
+  @@index([deletedAt])
+}
+
+model PropertyUnit {
+  id         String    @id @default(uuid()) @db.Uuid
+  propertyId String    @db.Uuid
+  label      String
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt  DateTime? @db.Timestamptz(3)
+
+  property  Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  tenancies Tenancy[]
+
+  @@unique([propertyId, label])
+}
+
+/// Legal or beneficial ownership. Separate from who manages the property.
+model PropertyOwnership {
+  id                 String    @id @default(uuid()) @db.Uuid
+  propertyId         String    @db.Uuid
+  landlordProfileId  String    @db.Uuid
+  /// Ownership share in basis points. 10000 = 100%.
+  shareBasisPoints   Int
+  isPrimary          Boolean   @default(false)
+  startsOn           DateTime  @db.Date
+  endsOn             DateTime? @db.Date
+  createdAt          DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt          DateTime? @db.Timestamptz(3)
+
+  property Property        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  landlord LandlordProfile @relation(fields: [landlordProfileId], references: [id])
+
+  @@index([propertyId])
+  @@index([landlordProfileId])
+}
+
+/// Management assignment. A manager is not an owner by virtue of this record.
+model PropertyManagementAssignment {
+  id              String    @id @default(uuid()) @db.Uuid
+  propertyId      String    @db.Uuid
+  managerUserId   String    @db.Uuid
+  agreementRef    String?
+  startsAt        DateTime  @db.Timestamptz(3)
+  endsAt          DateTime? @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  manager  User     @relation(fields: [managerUserId], references: [id])
+
+  @@index([propertyId, managerUserId])
+}
+
+/// Tenancy lifecycle is independent of property availability.
+model Tenancy {
+  id                 String        @id @default(uuid()) @db.Uuid
+  propertyId         String        @db.Uuid
+  unitId             String?       @db.Uuid
+  status             TenancyStatus @default(DRAFT)
+  startsOn           DateTime?     @db.Date
+  endsOn             DateTime?     @db.Date
+  rentAmountMinor    Int
+  currency           CurrencyCode  @default(PLN)
+  depositAmountMinor Int           @default(0)
+  createdAt          DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime      @updatedAt @db.Timestamptz(3)
+  deletedAt          DateTime?     @db.Timestamptz(3)
+
+  property Property        @relation(fields: [propertyId], references: [id])
+  unit     PropertyUnit?   @relation(fields: [unitId], references: [id])
+  tenants  TenancyTenant[]
+  tickets  MaintenanceTicket[]
+  portalMessages PortalMessage[]
+
+  @@index([propertyId, status])
+  @@index([deletedAt])
+}
+
+model TenancyTenant {
+  id              String  @id @default(uuid()) @db.Uuid
+  tenancyId       String  @db.Uuid
+  tenantProfileId String  @db.Uuid
+  isPrimary       Boolean @default(false)
+
+  tenancy Tenancy       @relation(fields: [tenancyId], references: [id], onDelete: Cascade)
+  tenant  TenantProfile @relation(fields: [tenantProfileId], references: [id])
+
+  @@unique([tenancyId, tenantProfileId])
+}
+
+model MaintenanceTicket {
+  id          String              @id @default(uuid()) @db.Uuid
+  propertyId  String              @db.Uuid
+  tenancyId   String?             @db.Uuid
+  title       String
+  description String
+  status      MaintenanceStatus   @default(OPEN)
+  priority    MaintenancePriority @default(NORMAL)
+  createdAt   DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime            @updatedAt @db.Timestamptz(3)
+  deletedAt   DateTime?           @db.Timestamptz(3)
+
+  property Property         @relation(fields: [propertyId], references: [id])
+  tenancy  Tenancy?         @relation(fields: [tenancyId], references: [id])
+  jobs     MaintenanceJob[]
+
+  @@index([propertyId, status])
+  @@index([priority])
+}
+
+model MaintenanceJob {
+  id                   String    @id @default(uuid()) @db.Uuid
+  ticketId             String    @db.Uuid
+  contractorProfileId  String    @db.Uuid
+  scheduledAt          DateTime? @db.Timestamptz(3)
+  completedAt          DateTime? @db.Timestamptz(3)
+  createdAt            DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime  @updatedAt @db.Timestamptz(3)
+
+  ticket     MaintenanceTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  contractor ContractorProfile @relation(fields: [contractorProfileId], references: [id])
+
+  @@index([contractorProfileId])
+}
+
+model LedgerAccount {
+  id        String            @id @default(uuid()) @db.Uuid
+  kind      LedgerAccountKind
+  name      String
+  currency  CurrencyCode      @default(PLN)
+  createdAt DateTime          @default(now()) @db.Timestamptz(3)
+
+  entries LedgerEntry[]
+
+  @@index([kind])
+}
+
+/// Immutable financial movement. Corrections are reversals, not edits.
+model LedgerEntry {
+  id            String            @id @default(uuid()) @db.Uuid
+  accountId     String            @db.Uuid
+  amountMinor   Int
+  currency      CurrencyCode
+  status        LedgerEntryStatus @default(POSTED)
+  reference     String?
+  reversalOfId  String?           @unique @db.Uuid
+  occurredAt    DateTime          @db.Timestamptz(3)
+  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
+
+  account    LedgerAccount @relation(fields: [accountId], references: [id])
+  reversalOf LedgerEntry?  @relation("LedgerReversal", fields: [reversalOfId], references: [id])
+  reversedBy LedgerEntry?  @relation("LedgerReversal")
+
+  @@index([accountId, occurredAt])
+}
+
+model Document {
+  id           String       @id @default(uuid()) @db.Uuid
+  propertyId   String?      @db.Uuid
+  uploadedById String?      @db.Uuid
+  kind         DocumentKind @default(OTHER)
+  title        String
+  storageKey   String
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
+  deletedAt    DateTime?    @db.Timestamptz(3)
+
+  property   Property? @relation(fields: [propertyId], references: [id])
+  uploadedBy User?     @relation("DocumentUploader", fields: [uploadedById], references: [id])
+
+  @@index([propertyId])
+}
+
+model Listing {
+  id              String       @id @default(uuid()) @db.Uuid
+  propertyId      String       @db.Uuid
+  slug            String       @unique
+  headline        String
+  summary         String
+  rentAmountMinor Int
+  currency        CurrencyCode @default(PLN)
+  bedrooms        Int?
+  publishedAt     DateTime?    @db.Timestamptz(3)
+  createdAt       DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @db.Timestamptz(3)
+  deletedAt       DateTime?    @db.Timestamptz(3)
+
+  property Property             @relation(fields: [propertyId], references: [id])
+  leads    Lead[]
+  viewings ViewingAppointment[]
+
+  @@index([propertyId])
+  @@index([publishedAt])
+}
+
+model Lead {
+  id            String     @id @default(uuid()) @db.Uuid
+  listingId     String?    @db.Uuid
+  name          String
+  email         String
+  phone         String?
+  message       String
+  preferredCity String?
+  source        String     @default("PUBLIC_ENQUIRY")
+  status        LeadStatus @default(NEW)
+  createdAt     DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime   @updatedAt @db.Timestamptz(3)
+  deletedAt     DateTime?  @db.Timestamptz(3)
+
+  listing  Listing?             @relation(fields: [listingId], references: [id])
+  viewings ViewingAppointment[]
+
+  @@index([status])
+  @@index([email])
+  @@index([listingId])
+}
+
+/// Viewing request/appointment. Separate from tenancy — a viewing is not a confirmed rental.
+model ViewingAppointment {
+  id          String        @id @default(uuid()) @db.Uuid
+  leadId      String        @db.Uuid
+  listingId   String?       @db.Uuid
+  propertyId  String?       @db.Uuid
+  status      ViewingStatus @default(REQUESTED)
+  preferredAt DateTime?     @db.Timestamptz(3)
+  scheduledAt DateTime?     @db.Timestamptz(3)
+  notes       String?
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @db.Timestamptz(3)
+  deletedAt   DateTime?     @db.Timestamptz(3)
+
+  lead     Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  listing  Listing? @relation(fields: [listingId], references: [id])
+
+  @@index([leadId])
+  @@index([listingId])
+  @@index([status])
+  @@index([scheduledAt])
+}
+
+/// Staff-published portal announcement. Not a tenancy or payment event.
+model Announcement {
+  id          String                @id @default(uuid()) @db.Uuid
+  title       String
+  body        String
+  audience    AnnouncementAudience  @default(ALL_PORTALS)
+  propertyId  String?               @db.Uuid
+  authorId    String?               @db.Uuid
+  publishedAt DateTime?             @db.Timestamptz(3)
+  createdAt   DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime              @updatedAt @db.Timestamptz(3)
+  deletedAt   DateTime?             @db.Timestamptz(3)
+
+  property Property? @relation(fields: [propertyId], references: [id])
+  author   User?     @relation("AnnouncementAuthor", fields: [authorId], references: [id])
+
+  @@index([audience, publishedAt])
+  @@index([propertyId])
+}
+
+/// Portal communication between landlords/tenants and RIZDOM staff.
+model PortalMessage {
+  id           String                   @id @default(uuid()) @db.Uuid
+  authorUserId String                   @db.Uuid
+  authorKind   PortalMessageAuthorKind
+  propertyId   String?                  @db.Uuid
+  tenancyId    String?                  @db.Uuid
+  subject      String
+  body         String
+  parentId     String?                  @db.Uuid
+  createdAt    DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime                 @updatedAt @db.Timestamptz(3)
+  deletedAt    DateTime?                @db.Timestamptz(3)
+
+  author   User      @relation("PortalMessageAuthor", fields: [authorUserId], references: [id])
+  property Property? @relation(fields: [propertyId], references: [id])
+  tenancy  Tenancy?  @relation(fields: [tenancyId], references: [id])
+  parent   PortalMessage?  @relation("PortalMessageThread", fields: [parentId], references: [id])
+  replies  PortalMessage[] @relation("PortalMessageThread")
+
+  @@index([authorUserId, createdAt])
+  @@index([propertyId])
+  @@index([tenancyId])
+  @@index([parentId])
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  channel   String
+  subject   String
+  sentAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}

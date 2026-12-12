@@ -1,0 +1,77 @@
+import { CURRENCIES, ROLES } from "@rizdom/types";
+import { z } from "zod";
+
+export const roleSchema = z.enum(ROLES);
+export const currencySchema = z.enum(CURRENCIES);
+export const localeSchema = z.enum(["pl", "en"]);
+
+export const uuidSchema = z.uuid();
+
+export const moneySchema = z.object({
+  amountMinor: z.number().int(),
+  currency: currencySchema,
+});
+
+export const propertyLocationSchema = z.object({
+  city: z.string().trim().min(1).max(120),
+  country: z
+    .string()
+    .trim()
+    .length(2)
+    .regex(/^[A-Z]{2}$/),
+  timezone: z.string().trim().min(1).max(64),
+});
+
+export const emailSchema = z.email().max(320);
+
+export const devSessionRequestSchema = z.object({
+  role: roleSchema,
+  locale: localeSchema.optional(),
+});
+
+export type DevSessionRequest = z.infer<typeof devSessionRequestSchema>;
+export type MoneyInput = z.infer<typeof moneySchema>;
+
+export {
+  assignManagerSchema,
+  createOwnershipSchema,
+  documentKindSchema,
+  managementStatusSchema,
+  onboardLandlordSchema,
+  propertyAvailabilitySchema,
+  registerDocumentSchema,
+  registerPropertySchema,
+  updateManagementStatusSchema,
+  updatePropertyAvailabilitySchema,
+  type AssignManagerInput,
+  type CreateOwnershipInput,
+  type OnboardLandlordInput,
+  type RegisterDocumentInput,
+  type RegisterPropertyInput,
+} from "./property";
+
+export {
+  createListingSchema,
+  enquirySchema,
+  leadStatusSchema,
+  listingSearchSchema,
+  publishListingSchema,
+  scheduleViewingSchema,
+  updateLeadStatusSchema,
+  updateViewingStatusSchema,
+  viewingStatusSchema,
+  type CreateListingInput,
+  type EnquiryInput,
+  type ListingSearchInput,
+  type ScheduleViewingInput,
+  type UpdateLeadStatusInput,
+} from "./crm";
+
+export {
+  announcementAudienceSchema,
+  createAnnouncementSchema,
+  createPortalMessageSchema,
+  onboardTenantSchema,
+  type CreateAnnouncementInput,
+  type CreatePortalMessageInput,
+} from "./portal";

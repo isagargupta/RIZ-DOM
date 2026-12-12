@@ -1,0 +1,28 @@
+{
+  "name": "@rizdom/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "node ../../node_modules/eslint/bin/eslint.js src",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node ../../node_modules/vitest/vitest.mjs run --config ../../vitest.config.mts --passWithNoTests",
+    "build": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@rizdom/auth": "workspace:*",
+    "@rizdom/config": "workspace:*",
+    "@rizdom/database": "workspace:*",
+    "@rizdom/logger": "workspace:*",
+    "@rizdom/types": "workspace:*",
+    "@rizdom/validation": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "5.1.2",
+    "@types/node": "22.20.8"
+  }
+}
