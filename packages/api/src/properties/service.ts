@@ -9,6 +9,7 @@ import {
   assignManagerSchema,
   createOwnershipSchema,
   onboardLandlordSchema,
+  propertyLocationFilterSchema,
   registerDocumentSchema,
   registerPropertySchema,
   updateManagementStatusSchema,
@@ -32,23 +33,32 @@ async function assertPropertyAccess(actor: SessionPayload, propertyId: string) {
   return access;
 }
 
-export async function listPropertiesForActor(actor: SessionPayload) {
+export async function listPropertiesForActor(actor: SessionPayload, filterInput: unknown = {}) {
+  const filter = propertyLocationFilterSchema.safeParse(filterInput);
+  if (!filter.success) throw new ValidationError("Property location filter is invalid.");
+  const location = {
+    ...(filter.data.city ? { city: filter.data.city } : {}),
+    ...(filter.data.country ? { country: filter.data.country } : {}),
+  };
+
   const prisma = getPrisma();
   return withRlsContext(prisma, actor.userId, async (tx) => {
+    const include = {
+      ownerships: {
+        where: { deletedAt: null },
+        include: { landlord: { include: { user: true } } },
+      },
+      management: {
+        where: { endsAt: null },
+        include: { manager: true },
+      },
+    } as const;
+
     if (hasPermission(actor.roles, "portal.admin") && hasPermission(actor.roles, "properties.read")) {
       return tx.property.findMany({
-        where: { deletedAt: null },
-        orderBy: { updatedAt: "desc" },
-        include: {
-          ownerships: {
-            where: { deletedAt: null },
-            include: { landlord: { include: { user: true } } },
-          },
-          management: {
-            where: { endsAt: null },
-            include: { manager: true },
-          },
-        },
+        where: { deletedAt: null, ...location },
+        orderBy: [{ country: "asc" }, { city: "asc" }, { updatedAt: "desc" }],
+        include,
       });
     }
 
@@ -56,6 +66,7 @@ export async function listPropertiesForActor(actor: SessionPayload) {
       return tx.property.findMany({
         where: {
           deletedAt: null,
+          ...location,
           ownerships: {
             some: {
               deletedAt: null,
@@ -63,17 +74,8 @@ export async function listPropertiesForActor(actor: SessionPayload) {
             },
           },
         },
-        orderBy: { updatedAt: "desc" },
-        include: {
-          ownerships: {
-            where: { deletedAt: null },
-            include: { landlord: { include: { user: true } } },
-          },
-          management: {
-            where: { endsAt: null },
-            include: { manager: true },
-          },
-        },
+        orderBy: [{ country: "asc" }, { city: "asc" }, { updatedAt: "desc" }],
+        include,
       });
     }
 
@@ -81,19 +83,11 @@ export async function listPropertiesForActor(actor: SessionPayload) {
       return tx.property.findMany({
         where: {
           deletedAt: null,
+          ...location,
           management: { some: { managerUserId: actor.userId, endsAt: null } },
         },
-        orderBy: { updatedAt: "desc" },
-        include: {
-          ownerships: {
-            where: { deletedAt: null },
-            include: { landlord: { include: { user: true } } },
-          },
-          management: {
-            where: { endsAt: null },
-            include: { manager: true },
-          },
-        },
+        orderBy: [{ country: "asc" }, { city: "asc" }, { updatedAt: "desc" }],
+        include,
       });
     }
 

@@ -134,3 +134,10 @@ export {
   type ScanAutomationInput,
   type UpdateNotificationPreferenceInput,
 } from "./notifications";
+
+export {
+  executiveReportQuerySchema,
+  propertyLocationFilterSchema,
+  type ExecutiveReportQuery,
+  type PropertyLocationFilter,
+} from "./reports";

@@ -101,6 +101,7 @@ export * from "./notifications/service";
 export * from "./notifications/providers";
 export * from "./notifications/templates";
 export * from "./notifications/queue";
+export * from "./reports/service";
 
 export function jsonError(error: unknown): Response {
   const mapped = toErrorResponse(error);

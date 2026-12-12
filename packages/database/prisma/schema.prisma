@@ -347,6 +347,7 @@ model Property {
   expenses      PropertyExpense[]
 
   @@index([city, country])
+  @@index([country, city, managementStatus])
   @@index([availability])
   @@index([managementStatus])
   @@index([deletedAt])
@@ -427,6 +428,7 @@ model Tenancy {
   rentInvoices RentInvoice[]
 
   @@index([propertyId, status])
+  @@index([status, endsOn])
   @@index([deletedAt])
 }
 
@@ -469,6 +471,8 @@ model MaintenanceTicket {
   @@index([priority])
   @@index([category])
   @@index([reportedByUserId])
+  @@index([status, updatedAt])
+  @@index([createdAt])
 }
 
 model MaintenanceJob {
@@ -593,6 +597,7 @@ model RentInvoice {
   @@index([propertyId])
   @@index([dueAt])
   @@index([status])
+  @@index([status, dueAt])
 }
 
 /// Provider-backed payment attempt. Frontend cannot mark SUCCEEDED alone.
