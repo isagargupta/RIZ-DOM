@@ -178,6 +178,9 @@ async function main(): Promise<void> {
         timezone: "Europe/Warsaw",
         availability: "MARKETING",
         managementStatus: "ACTIVE",
+        yearBuilt: 2012,
+        description:
+          "[DEV SEED] Dwupokojowe mieszkanie na Mokotowie z balkonem i spokojnym dziedzińcem. Oferta testowa — nie jest to produkcyjny najem.",
       },
     });
   } else {
@@ -186,8 +189,32 @@ async function main(): Promise<void> {
       data: {
         availability: "MARKETING",
         managementStatus: "ACTIVE",
+        yearBuilt: 2012,
+        description:
+          "[DEV SEED] Dwupokojowe mieszkanie na Mokotowie z balkonem i spokojnym dziedzińcem. Oferta testowa — nie jest to produkcyjny najem.",
         deletedAt: null,
       },
+    });
+  }
+
+  let unit = await prisma.propertyUnit.findFirst({
+    where: { propertyId: property.id, label: "M1" },
+  });
+  if (!unit) {
+    unit = await prisma.propertyUnit.create({
+      data: {
+        propertyId: property.id,
+        label: "M1",
+        bedrooms: 2,
+        bathrooms: 1,
+        areaSqm: 48,
+        floorLabel: "3",
+      },
+    });
+  } else {
+    unit = await prisma.propertyUnit.update({
+      where: { id: unit.id },
+      data: { bedrooms: 2, bathrooms: 1, areaSqm: 48, floorLabel: "3", deletedAt: null },
     });
   }
 
@@ -249,10 +276,14 @@ async function main(): Promise<void> {
         slug: listingSlug,
         headline: "[DEV SEED] Mieszkanie testowe — Warszawa",
         summary:
-          "[DEV SEED] Publiczna oferta deweloperska. Publikacja oferty nie oznacza potwierdzonego najmu.",
+          "[DEV SEED] Jasne, funkcjonalne 2 pokoje blisko metra. Publikacja oferty nie oznacza potwierdzonego najmu.",
+        body: "[DEV SEED] Salon z aneksem, sypialnia, łazienka z prysznicem, balkon od strony dziedzińca. Czynsz administracyjny osobno. To rekord seeda — nie produkcyjny kontrakt.",
         rentAmountMinor: 450000,
         currency: "PLN",
         bedrooms: 2,
+        bathrooms: 1,
+        areaSqm: 48,
+        furnished: true,
         publishedAt: new Date("2026-12-01T10:00:00.000Z"),
       },
     });
@@ -263,14 +294,66 @@ async function main(): Promise<void> {
         propertyId: property.id,
         headline: "[DEV SEED] Mieszkanie testowe — Warszawa",
         summary:
-          "[DEV SEED] Publiczna oferta deweloperska. Publikacja oferty nie oznacza potwierdzonego najmu.",
+          "[DEV SEED] Jasne, funkcjonalne 2 pokoje blisko metra. Publikacja oferty nie oznacza potwierdzonego najmu.",
+        body: "[DEV SEED] Salon z aneksem, sypialnia, łazienka z prysznicem, balkon od strony dziedzińca. Czynsz administracyjny osobno. To rekord seeda — nie produkcyjny kontrakt.",
         rentAmountMinor: 450000,
         currency: "PLN",
         bedrooms: 2,
+        bathrooms: 1,
+        areaSqm: 48,
+        furnished: true,
         publishedAt: new Date("2026-12-01T10:00:00.000Z"),
         deletedAt: null,
       },
     });
+  }
+
+  const amenityKinds = ["ELEVATOR", "BALCONY", "WASHER", "INTERNET", "FURNISHED"] as const;
+  for (const kind of amenityKinds) {
+    const existingAmenity = await prisma.propertyAmenity.findFirst({
+      where: { propertyId: property.id, kind, label: "" },
+    });
+    if (!existingAmenity) {
+      await prisma.propertyAmenity.create({
+        data: { propertyId: property.id, kind, label: "" },
+      });
+    }
+  }
+
+  const mediaSeeds = [
+    {
+      storageKey: "dev-seed/warszawa-m1-salon.jpg",
+      altText: "[DEV SEED] Salon — placeholder metadanych (brak CDN)",
+      sortOrder: 0,
+    },
+    {
+      storageKey: "dev-seed/warszawa-m1-kuchnia.jpg",
+      altText: "[DEV SEED] Aneks kuchenny — placeholder metadanych (brak CDN)",
+      sortOrder: 1,
+    },
+    {
+      storageKey: "dev-seed/warszawa-m1-plan.png",
+      altText: "[DEV SEED] Rzut mieszkania — placeholder metadanych (brak CDN)",
+      sortOrder: 2,
+      kind: "FLOORPLAN" as const,
+    },
+  ];
+  for (const media of mediaSeeds) {
+    const existingMedia = await prisma.propertyMedia.findFirst({
+      where: { propertyId: property.id, storageKey: media.storageKey },
+    });
+    if (!existingMedia) {
+      await prisma.propertyMedia.create({
+        data: {
+          propertyId: property.id,
+          listingId: listing.id,
+          kind: media.kind ?? "PHOTO",
+          storageKey: media.storageKey,
+          altText: media.altText,
+          sortOrder: media.sortOrder,
+        },
+      });
+    }
   }
 
   let tenancy = await prisma.tenancy.findFirst({
@@ -283,6 +366,7 @@ async function main(): Promise<void> {
     tenancy = await prisma.tenancy.create({
       data: {
         propertyId: property.id,
+        unitId: unit.id,
         status: "ACTIVE",
         startsOn: new Date("2026-01-01"),
         rentAmountMinor: 450000,
@@ -295,6 +379,11 @@ async function main(): Promise<void> {
           },
         },
       },
+    });
+  } else if (tenancy && unit) {
+    tenancy = await prisma.tenancy.update({
+      where: { id: tenancy.id },
+      data: { unitId: unit.id },
     });
   }
 
@@ -471,6 +560,162 @@ async function main(): Promise<void> {
               queueJobId: null,
             },
           },
+        },
+      });
+    }
+  }
+
+  if (tenancy) {
+    const held = await prisma.depositLedgerEvent.findFirst({
+      where: { tenancyId: tenancy.id, kind: "HELD" },
+    });
+    if (!held) {
+      await prisma.depositLedgerEvent.create({
+        data: {
+          tenancyId: tenancy.id,
+          kind: "HELD",
+          amountMinor: tenancy.depositAmountMinor,
+          currency: tenancy.currency,
+          occurredAt: new Date("2026-01-01T10:00:00.000Z"),
+          notes: "[DEV SEED] Kaucja przyjęta na start najmu. Nie jest to potwierdzenie wypłaty.",
+        },
+      });
+    }
+
+    let inspection = await prisma.inspection.findFirst({
+      where: {
+        propertyId: property.id,
+        tenancyId: tenancy.id,
+        kind: "CHECK_IN",
+      },
+    });
+    if (!inspection) {
+      inspection = await prisma.inspection.create({
+        data: {
+          propertyId: property.id,
+          tenancyId: tenancy.id,
+          kind: "CHECK_IN",
+          status: "COMPLETED",
+          scheduledAt: new Date("2026-01-01T09:00:00.000Z"),
+          completedAt: new Date("2026-01-01T10:30:00.000Z"),
+          notes: "[DEV SEED] Protokół zdawczo-odbiorczy — dane testowe.",
+          createdByUserId: IDS.propertyManager,
+          items: {
+            create: [
+              {
+                area: "Salon",
+                condition: "Dobry",
+                notes: "[DEV SEED] Ściany bez uszkodzeń",
+                sortOrder: 0,
+              },
+              {
+                area: "Łazienka",
+                condition: "Dobry",
+                notes: "[DEV SEED] Armatura sprawna",
+                sortOrder: 1,
+              },
+              {
+                area: "Balkon",
+                condition: "Do obserwacji",
+                notes: "[DEV SEED] Drobne ślady korozji na balustradzie",
+                sortOrder: 2,
+              },
+            ],
+          },
+        },
+      });
+    }
+  }
+
+  let electricMeter = await prisma.utilityMeter.findFirst({
+    where: { propertyId: property.id, kind: "ELECTRICITY", label: "[DEV SEED] Licznik prądu M1" },
+  });
+  if (!electricMeter) {
+    electricMeter = await prisma.utilityMeter.create({
+      data: {
+        propertyId: property.id,
+        unitId: unit.id,
+        kind: "ELECTRICITY",
+        label: "[DEV SEED] Licznik prądu M1",
+        unitOfMeasure: "kWh",
+      },
+    });
+  }
+  const reading = await prisma.meterReading.findFirst({
+    where: { meterId: electricMeter.id, notes: "[DEV SEED] Odczyt startowy" },
+  });
+  if (!reading) {
+    await prisma.meterReading.create({
+      data: {
+        meterId: electricMeter.id,
+        valueMilli: 12_450_000,
+        readAt: new Date("2026-01-01T10:00:00.000Z"),
+        notes: "[DEV SEED] Odczyt startowy",
+      },
+    });
+  }
+
+  let krakow = await prisma.property.findFirst({
+    where: { name: "[DEV SEED] Kawalerka Kazimierz" },
+  });
+  if (!krakow) {
+    krakow = await prisma.property.create({
+      data: {
+        name: "[DEV SEED] Kawalerka Kazimierz",
+        addressLine1: "ul. Szeroka 8",
+        postalCode: "31-053",
+        city: "Kraków",
+        country: "PL",
+        timezone: "Europe/Warsaw",
+        availability: "MARKETING",
+        managementStatus: "ACTIVE",
+        yearBuilt: 2008,
+        description:
+          "[DEV SEED] Kompaktowa kawalerka na Kazimierzu. Rekord seeda — nie produkcyjny najem.",
+      },
+    });
+    await prisma.propertyAmenity.createMany({
+      data: [
+        { propertyId: krakow.id, kind: "INTERNET", label: "" },
+        { propertyId: krakow.id, kind: "WASHER", label: "" },
+        { propertyId: krakow.id, kind: "PETS_ALLOWED", label: "" },
+      ],
+    });
+    const krakowListing = await prisma.listing.create({
+      data: {
+        propertyId: krakow.id,
+        slug: "dev-seed-krakow-studio",
+        headline: "[DEV SEED] Kawalerka — Kraków Kazimierz",
+        summary:
+          "[DEV SEED] Studio z aneksem, blisko Plant. Publikacja oferty nie oznacza potwierdzonego najmu.",
+        body: "[DEV SEED] Idealna na start w Krakowie. Meble podstawowe. Seed deweloperski.",
+        rentAmountMinor: 320000,
+        currency: "PLN",
+        bedrooms: 1,
+        bathrooms: 1,
+        areaSqm: 28,
+        furnished: true,
+        publishedAt: new Date("2026-12-05T10:00:00.000Z"),
+      },
+    });
+    await prisma.propertyMedia.create({
+      data: {
+        propertyId: krakow.id,
+        listingId: krakowListing.id,
+        kind: "PHOTO",
+        storageKey: "dev-seed/krakow-studio-main.jpg",
+        altText: "[DEV SEED] Kawalerka — placeholder metadanych (brak CDN)",
+        sortOrder: 0,
+      },
+    });
+    if (landlord.landlordProfile) {
+      await prisma.propertyOwnership.create({
+        data: {
+          propertyId: krakow.id,
+          landlordProfileId: landlord.landlordProfile.id,
+          shareBasisPoints: 10000,
+          isPrimary: true,
+          startsOn: new Date("2026-01-01"),
         },
       });
     }

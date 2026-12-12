@@ -12,6 +12,11 @@ type ListingRow = {
   rentAmountMinor: number;
   currency: string;
   bedrooms: number | null;
+  bathrooms: number | null;
+  areaSqm: number | null;
+  furnished: boolean;
+  amenities?: { kind: string; label: string | null }[];
+  media?: { id: string; altText: string | null; kind: string }[];
   property: {
     city: string;
     country: string;
@@ -44,6 +49,10 @@ export function ListingSearch({
     city: string;
     country: string;
     bedrooms: string;
+    bathrooms: string;
+    area: string;
+    furnished: string;
+    amenities: string;
     minRent: string;
     maxRent: string;
     search: string;
@@ -55,6 +64,10 @@ export function ListingSearch({
     dbUnavailable: string;
     listingNote: string;
     loading: string;
+    sqm: string;
+    yes: string;
+    no: string;
+    amenityLabels: Record<string, string>;
   };
 }) {
   const [listings, setListings] = useState<ListingRow[]>([]);
@@ -159,6 +172,12 @@ export function ListingSearch({
         <div className="rz-listing-grid">
           {listings.map((listing) => (
             <article className="rz-listing-card" key={listing.id}>
+              {listing.media?.[0] ? (
+                <div className="rz-media-tile" aria-label={listing.media[0].altText ?? labels.amenities}>
+                  <strong>{listing.media[0].kind}</strong>
+                  <span>{listing.media[0].altText}</span>
+                </div>
+              ) : null}
               <h2>{listing.headline}</h2>
               <div className="rz-listing-meta">
                 <span>
@@ -172,10 +191,24 @@ export function ListingSearch({
                     {labels.bedrooms}: {listing.bedrooms}
                   </span>
                 ) : null}
+                {listing.areaSqm != null ? (
+                  <span>
+                    {labels.area}: {listing.areaSqm} {labels.sqm}
+                  </span>
+                ) : null}
                 <span>
-                  {labels.availability}: {listing.property.availability}
+                  {labels.furnished}: {listing.furnished ? labels.yes : labels.no}
                 </span>
               </div>
+              {listing.amenities && listing.amenities.length > 0 ? (
+                <ul className="rz-amenity-list" aria-label={labels.amenities}>
+                  {listing.amenities.slice(0, 4).map((amenity) => (
+                    <li key={`${listing.id}-${amenity.kind}-${amenity.label ?? ""}`}>
+                      {labels.amenityLabels[amenity.kind] ?? amenity.label ?? amenity.kind}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               <p>{listing.summary}</p>
               <Link className="rz-button rz-button-accent" href={`/${locale}/properties/${listing.slug}`}>
                 {labels.viewDetails}

@@ -37,9 +37,42 @@ export default async function ListingDetailPage({
     notFound();
   }
 
+  const amenityLabels: Record<string, string> = {
+    ELEVATOR: t("web.amenity.ELEVATOR"),
+    BALCONY: t("web.amenity.BALCONY"),
+    PARKING: t("web.amenity.PARKING"),
+    FURNISHED: t("web.amenity.FURNISHED"),
+    WASHER: t("web.amenity.WASHER"),
+    DISHWASHER: t("web.amenity.DISHWASHER"),
+    AIR_CONDITIONING: t("web.amenity.AIR_CONDITIONING"),
+    INTERNET: t("web.amenity.INTERNET"),
+    PETS_ALLOWED: t("web.amenity.PETS_ALLOWED"),
+    STORAGE: t("web.amenity.STORAGE"),
+    GARDEN: t("web.amenity.GARDEN"),
+    OTHER: t("web.amenity.OTHER"),
+  };
+
   return (
     <PublicPage locale={locale} title={listing.headline} lead={listing.summary}>
       <div className="rz-detail-grid">
+        {listing.media.length > 0 ? (
+          <section className="rz-stack" aria-label={t("web.media")}>
+            <h2 className="rz-page-title" style={{ fontSize: "1.5rem" }}>
+              {t("web.media")}
+            </h2>
+            <div className="rz-media-strip">
+              {listing.media.map((item) => (
+                <div className="rz-media-tile" key={item.id}>
+                  <strong>{item.kind}</strong>
+                  <span>{item.altText}</span>
+                  <span className="rz-muted">{item.storageKey}</span>
+                </div>
+              ))}
+            </div>
+            <p className="rz-muted">{t("web.mediaPlaceholderNote")}</p>
+          </section>
+        ) : null}
+
         <div className="rz-detail-facts">
           <div className="rz-fact">
             <strong>{t("web.filterCity")}</strong>
@@ -57,15 +90,63 @@ export default async function ListingDetailPage({
               <span>{listing.bedrooms}</span>
             </div>
           ) : null}
+          {listing.bathrooms != null ? (
+            <div className="rz-fact">
+              <strong>{t("web.bathrooms")}</strong>
+              <span>{listing.bathrooms}</span>
+            </div>
+          ) : null}
+          {listing.areaSqm != null ? (
+            <div className="rz-fact">
+              <strong>{t("web.area")}</strong>
+              <span>
+                {listing.areaSqm} {t("web.sqm")}
+              </span>
+            </div>
+          ) : null}
+          <div className="rz-fact">
+            <strong>{t("web.furnished")}</strong>
+            <span>{listing.furnished ? t("web.yes") : t("web.no")}</span>
+          </div>
+          {listing.property.yearBuilt != null ? (
+            <div className="rz-fact">
+              <strong>{t("web.yearBuilt")}</strong>
+              <span>{listing.property.yearBuilt}</span>
+            </div>
+          ) : null}
           <div className="rz-fact">
             <strong>{t("web.availability")}</strong>
             <span>{listing.property.availability}</span>
           </div>
         </div>
+
+        {listing.body || listing.property.description ? (
+          <div className="rz-prose-block">
+            {listing.body ? <p>{listing.body}</p> : null}
+            {listing.property.description ? <p>{listing.property.description}</p> : null}
+          </div>
+        ) : null}
+
+        {listing.amenities.length > 0 ? (
+          <section className="rz-stack">
+            <h2 className="rz-page-title" style={{ fontSize: "1.5rem" }}>
+              {t("web.amenities")}
+            </h2>
+            <ul className="rz-amenity-list">
+              {listing.amenities.map((amenity) => (
+                <li key={`${amenity.kind}-${amenity.label ?? ""}`}>
+                  {amenityLabels[amenity.kind] ?? amenity.label ?? amenity.kind}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
         <p>
           {listing.property.addressLine1}, {listing.property.city}
         </p>
         <p className="rz-muted">{t("web.listingNote")}</p>
+
         <section className="rz-stack">
           <h2 className="rz-page-title" style={{ fontSize: "1.75rem" }}>
             {t("web.enquireTitle")}

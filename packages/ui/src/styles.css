@@ -423,6 +423,52 @@ a {
   margin-top: 6px;
 }
 
+.rz-media-strip {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.rz-media-tile {
+  min-height: 120px;
+  border-radius: var(--rz-radius);
+  border: 1px solid var(--rz-line);
+  background:
+    radial-gradient(ellipse 80% 70% at 70% 20%, rgba(31, 122, 77, 0.18), transparent 55%),
+    linear-gradient(145deg, #0c2340 0%, #1a3558 55%, #0a1c33 100%);
+  color: rgba(244, 247, 250, 0.86);
+  padding: 14px;
+  display: grid;
+  align-content: end;
+  gap: 4px;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.rz-media-tile strong {
+  font-family: var(--rz-font-display);
+  font-size: 0.95rem;
+  color: #fff;
+}
+
+.rz-amenity-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rz-amenity-list li {
+  border: 1px solid var(--rz-line);
+  background: var(--rz-panel);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.88rem;
+  color: var(--rz-navy);
+}
+
 .rz-detail-grid {
   display: grid;
   gap: 20px;

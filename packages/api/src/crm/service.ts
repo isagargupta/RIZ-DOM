@@ -34,9 +34,13 @@ function toPublicListing(listing: {
   slug: string;
   headline: string;
   summary: string;
+  body: string | null;
   rentAmountMinor: number;
   currency: string;
   bedrooms: number | null;
+  bathrooms: number | null;
+  areaSqm: number | null;
+  furnished: boolean;
   publishedAt: Date | null;
   property: {
     id: string;
@@ -46,17 +50,42 @@ function toPublicListing(listing: {
     timezone: string;
     availability: string;
     addressLine1: string;
+    description: string | null;
+    yearBuilt: number | null;
+    amenities?: { kind: string; label: string }[];
   };
+  media?: {
+    id: string;
+    kind: string;
+    storageKey: string;
+    altText: string | null;
+    sortOrder: number;
+  }[];
 }) {
   return {
     id: listing.id,
     slug: listing.slug,
     headline: listing.headline,
     summary: listing.summary,
+    body: listing.body,
     rentAmountMinor: listing.rentAmountMinor,
     currency: listing.currency,
     bedrooms: listing.bedrooms,
+    bathrooms: listing.bathrooms,
+    areaSqm: listing.areaSqm,
+    furnished: listing.furnished,
     publishedAt: listing.publishedAt,
+    amenities: (listing.property.amenities ?? []).map((item) => ({
+      kind: item.kind,
+      label: item.label || null,
+    })),
+    media: (listing.media ?? []).map((item) => ({
+      id: item.id,
+      kind: item.kind,
+      storageKey: item.storageKey,
+      altText: item.altText,
+      sortOrder: item.sortOrder,
+    })),
     property: {
       id: listing.property.id,
       name: listing.property.name,
@@ -65,9 +94,19 @@ function toPublicListing(listing: {
       timezone: listing.property.timezone,
       availability: listing.property.availability,
       addressLine1: listing.property.addressLine1,
+      description: listing.property.description,
+      yearBuilt: listing.property.yearBuilt,
     },
   };
 }
+
+const publicListingInclude = {
+  property: { include: { amenities: true } },
+  media: {
+    where: { deletedAt: null },
+    orderBy: { sortOrder: "asc" as const },
+  },
+};
 
 export async function searchPublicListings(input: unknown = {}) {
   const parsed = listingSearchSchema.safeParse(input);
@@ -95,7 +134,7 @@ export async function searchPublicListings(input: unknown = {}) {
         : {}),
       ...(filters.bedrooms != null ? { bedrooms: filters.bedrooms } : {}),
     },
-    include: { property: true },
+    include: publicListingInclude,
     orderBy: [{ publishedAt: "desc" }, { updatedAt: "desc" }],
   });
 
@@ -114,7 +153,7 @@ export async function getPublicListingBySlug(slug: string) {
         availability: { in: [...PUBLIC_AVAILABILITY] },
       },
     },
-    include: { property: true },
+    include: publicListingInclude,
   });
   if (!listing) throw new NotFoundError("Listing not found.");
   return toPublicListing(listing);
